@@ -265,8 +265,8 @@ def test_build_injected_end_to_end_with_composite(tmp_path):
             )
     report = build_injected(
         corpus,
-        tmp_path / "req.jsonl.gz",
-        tmp_path / "resp.jsonl",
+        [tmp_path / "req.jsonl.gz"],
+        [tmp_path / "resp.jsonl"],
         tmp_path / "out",
         "fake",
         compose_rate=1.0,

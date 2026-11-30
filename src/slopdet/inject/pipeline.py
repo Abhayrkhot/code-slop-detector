@@ -176,8 +176,8 @@ def _compose(
 
 def build_injected(
     corpus: Path,
-    requests: Path,
-    responses: Path,
+    requests: list[Path],
+    responses: list[Path],
     out_dir: Path,
     teacher: str,
     seed: int = 0,
@@ -185,7 +185,7 @@ def build_injected(
     batch: int = 500,
 ) -> dict[str, Any]:
     originals = {s.id: s for split in SPLITS for s in read_jsonl(corpus / f"human_{split}.jsonl")}
-    resp = {r["id"]: r for r in iter_jsonl(responses)}
+    resp = {r["id"]: r for p in responses for r in iter_jsonl(p)}
     stats: dict[str, Counter[str]] = defaultdict(Counter)
     accepted: dict[str, list[Accepted]] = defaultdict(list)
 
@@ -218,7 +218,7 @@ def build_injected(
             accepted[req["sample_id"]].append(Accepted(req, block, inj))
 
     pending: list[tuple[dict[str, Any], str, str]] = []
-    for req in iter_jsonl(requests):
+    for req in (r for p in requests for r in iter_jsonl(p)):
         lab = req["label"]
         stats[lab]["requests"] += 1
         r = resp.get(req["id"])

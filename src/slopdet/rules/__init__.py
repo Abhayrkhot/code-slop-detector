@@ -11,7 +11,7 @@ from slopdet.schema import Span
 
 
 def merge_spans(spans: list[Span]) -> list[Span]:
-    """Union overlapping spans of the same label; sources are joined."""
+    """Union overlapping spans of the same label; sources are joined, the highest score is kept."""
     by_label: dict[str, list[Span]] = defaultdict(list)
     for s in spans:
         by_label[s.label].append(s)
@@ -19,14 +19,16 @@ def merge_spans(spans: list[Span]) -> list[Span]:
     for label, group in by_label.items():
         group.sort(key=lambda s: (s.start, s.end))
         cur_s, cur_e, srcs = group[0].start, group[0].end, {group[0].source}
+        score = group[0].score
         for s in group[1:]:
             if s.start <= cur_e:
                 cur_e = max(cur_e, s.end)
                 srcs.add(s.source)
+                score = max(score, s.score)
             else:
-                out.append(Span(cur_s, cur_e, label, source="+".join(sorted(srcs))))
-                cur_s, cur_e, srcs = s.start, s.end, {s.source}
-        out.append(Span(cur_s, cur_e, label, source="+".join(sorted(srcs))))
+                out.append(Span(cur_s, cur_e, label, score, "+".join(sorted(srcs))))
+                cur_s, cur_e, srcs, score = s.start, s.end, {s.source}, s.score
+        out.append(Span(cur_s, cur_e, label, score, "+".join(sorted(srcs))))
     return sorted(out)
 
 

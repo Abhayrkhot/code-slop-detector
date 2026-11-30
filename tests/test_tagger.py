@@ -121,3 +121,18 @@ def test_train_overfits_tiny_set_and_roundtrips(tmp_path, tokenizer):
     assert preds[1].spans == []
     assert preds[0].meta["file_score"] > preds[1].meta["file_score"]
     save(model, TrainConfig(), 0.5, tmp_path / "again.pt")
+
+
+def test_uncertain_spans_are_masked_not_negative(tokenizer):
+    j = LABELS.index("log-noise")
+    k = LABELS.index("restating-comment")
+    s = Sample(
+        id="u",
+        code=CODE,
+        spans=[Span(2, 2, "log-noise"), Span(4, 5, "restating-comment", score=0.6667)],
+    )
+    (w,) = encode(s, tokenizer, 256)
+    assert [row[j] for row in w.labels] == [0.0, 1.0, 0.0, 0.0]
+    assert [row[k] for row in w.labels] == [0.0, 0.0, 0.0, 0.0]
+    assert [row[k] for row in w.weights] == [1.0, 1.0, 0.0, 0.0]  # lines 4-5 masked
+    assert all(row[j] == 1.0 for row in w.weights)

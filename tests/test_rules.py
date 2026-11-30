@@ -426,3 +426,8 @@ def test_merge_spans_unions_same_label_only():
 
 def test_unparseable_code_returns_no_ast_spans():
     assert run_rules("def broken(:\n") == []
+
+
+def test_merge_spans_keeps_highest_score():
+    merged = merge_spans([Span(1, 2, "log-noise", score=0.5), Span(2, 3, "log-noise", score=0.9)])
+    assert [(s.start, s.end, s.score) for s in merged] == [(1, 3, 0.9)]

@@ -80,8 +80,12 @@ def inject_requests(
 
 @inject_app.command("build")
 def inject_build(
-    requests: Path = Path("data/inject/requests.jsonl.gz"),
-    responses: Path = Path("data/inject/responses.jsonl"),
+    requests: list[Path] = typer.Option(
+        [Path("data/inject/requests.jsonl.gz"), Path("data/inject/requests_v2.jsonl.gz")]
+    ),
+    responses: list[Path] = typer.Option(
+        [Path("data/inject/responses.jsonl"), Path("data/inject/responses_v2.jsonl")]
+    ),
     corpus: Path = Path("data/corpus"),
     out: Path = Path("data/injected"),
     report: Path = Path("results/injection/report.json"),
@@ -198,9 +202,12 @@ def assemble_cmd(
 @app.command("train")
 def train_cmd(config: Path = typer.Argument(..., help="TrainConfig as JSON")) -> None:
     """Train the line tagger (M6). Needs the `train` dependency group or the vLLM image."""
+    import os
+
     from slopdet.tagger.train import TrainConfig, train
 
-    cfg = TrainConfig(**json.loads(config.read_text()))
+    # Paths may use environment variables ($SLOP_ROOT on Explorer) so configs hold no user paths.
+    cfg = TrainConfig(**json.loads(os.path.expandvars(config.read_text())))
     summary = train(cfg)
     typer.echo(json.dumps(summary["best"]))
 

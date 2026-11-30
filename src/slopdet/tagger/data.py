@@ -28,15 +28,24 @@ class Window:
     weights: list[list[float]] = field(default_factory=list)  # loss weight per [line][label]
 
 
-def line_labels(sample: Sample, n_lines: int) -> list[list[float]]:
-    out = [[0.0] * len(LABELS) for _ in range(n_lines)]
-    for sp in sample.spans:
+CERTAIN = 1.0 - 1e-6  # spans scored below this (judge confidence 1-2) are left out of the loss
+
+
+def line_labels(sample: Sample, n_lines: int) -> tuple[list[list[float]], list[list[float]]]:
+    """Per-line targets and loss weights. Certain spans are positives; lines covered only by
+    uncertain spans get weight 0 for that label, so they count as neither slop nor clean."""
+    labels = [[0.0] * len(LABELS) for _ in range(n_lines)]
+    weights = [[1.0] * len(LABELS) for _ in range(n_lines)]
+    for sp in sorted(sample.spans, key=lambda s: -s.score):
         j = LABEL_INDEX.get(sp.label)
         if j is None:
             continue
         for ln in range(sp.start, min(sp.end, n_lines) + 1):
-            out[ln - 1][j] = 1.0
-    return out
+            if sp.score >= CERTAIN:
+                labels[ln - 1][j] = 1.0
+            elif labels[ln - 1][j] == 0.0:
+                weights[ln - 1][j] = 0.0
+    return labels, weights
 
 
 def encode(
@@ -58,8 +67,8 @@ def encode(
         ln = bisect.bisect_right(starts, a) - 1
         if 0 <= ln < n_lines:
             per_line[ln].append(tok)
-    labels = line_labels(sample, n_lines)
-    w = weights or [[1.0] * len(LABELS) for _ in range(n_lines)]
+    labels, uncertain = line_labels(sample, n_lines)
+    w = weights or uncertain
     budget = max_len - 2
     windows: list[Window] = []
     cur_ids: list[int] = []
