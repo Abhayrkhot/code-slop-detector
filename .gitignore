@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.DS_Store
+/data/*
+!/data/repos.lock.jsonl
+!/data/README.md
+/runs/
