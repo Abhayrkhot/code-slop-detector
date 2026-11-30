@@ -10,10 +10,21 @@ unfamiliar code ([AICD Bench](https://arxiv.org/abs/2602.02079)); existing slop 
 rule-based. This project trains a learned model for the judgment-call patterns that rules miss,
 and measures it against a rule baseline and a large LLM reviewer.
 
-**Status:** in progress. See [docs/plan.md](docs/plan.md).
+**Status:** M0 to M2 done (taxonomy and protocol, a 22.6k-file pre-Copilot human corpus, rule
+baseline B0 and the evaluation harness). Next: slop injection with an open-weight teacher (M3).
+See [docs/plan.md](docs/plan.md) and [results/README.md](results/README.md).
 
 - [docs/taxonomy.md](docs/taxonomy.md): the labels and how spans are marked
 - [docs/protocol.md](docs/protocol.md): pre-registered data splits, metrics and baselines
+
+## Rule baseline
+
+`slopdet check` runs baseline B0 (ruff rules mapped to labels plus AST and comment heuristics)
+and prints findings against the file's own line numbers:
+
+```bash
+uv run slopdet check path/to/file.py
+```
 
 ## Development
 

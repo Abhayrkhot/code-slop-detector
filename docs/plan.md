@@ -2,9 +2,9 @@
 
 | Milestone | Deliverable | Done when |
 |---|---|---|
-| M0 | Repo, dev container, CI, taxonomy, pre-registered protocol | CI green; `docs/taxonomy.md` and `docs/protocol.md` committed |
-| M1 | Human corpus pipeline | `data/repos.lock.jsonl` committed; corpus built on the box; `results/corpus/stats.json` committed |
-| M2 | Rule baseline (B0) and evaluation harness | `slopdet rules` and `slopdet eval` work; unit tests per rule; B0 flag rates on human test split committed |
+| M0 (done) | Repo, dev container, CI, taxonomy, pre-registered protocol | CI green; `docs/taxonomy.md` and `docs/protocol.md` committed |
+| M1 (done) | Human corpus pipeline | `data/repos.lock.jsonl` committed; corpus built on the box; `results/corpus/stats.json` committed |
+| M2 (done) | Rule baseline (B0) and evaluation harness | `slopdet rules` and `slopdet eval` work; unit tests per rule; B0 flag rates on human test split committed |
 | M3 | Slop injection with an open-weight teacher on Explorer | ~150k injected samples with exact spans; validation report (parse rate, span sanity, per-label counts) |
 | M4 | Real AI code from several model families, labeled by the LLM judge plus rules | test-only families fixed in `protocol.md` before generation; judge agreement check against a second family |
 | M5 | Gold set and labeling tool | ~1,500 human-labeled files; inter-annotator agreement measured |

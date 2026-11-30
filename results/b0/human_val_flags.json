@@ -1,0 +1,62 @@
+{
+  "files": 2427,
+  "lines": 257667,
+  "any_judgment_file_rate": 0.2822,
+  "labels": {
+    "restating-comment": {
+      "spans": 334,
+      "per_1k_lines": 1.296,
+      "file_rate": 0.0828
+    },
+    "needless-abstraction": {
+      "spans": 31,
+      "per_1k_lines": 0.12,
+      "file_rate": 0.0087
+    },
+    "defensive-redundancy": {
+      "spans": 10,
+      "per_1k_lines": 0.039,
+      "file_rate": 0.0029
+    },
+    "silent-fallback": {
+      "spans": 161,
+      "per_1k_lines": 0.625,
+      "file_rate": 0.0507
+    },
+    "hollow-test": {
+      "spans": 354,
+      "per_1k_lines": 1.374,
+      "file_rate": 0.0622
+    },
+    "reinvented-stdlib": {
+      "spans": 28,
+      "per_1k_lines": 0.109,
+      "file_rate": 0.0099
+    },
+    "verbose-logic": {
+      "spans": 380,
+      "per_1k_lines": 1.475,
+      "file_rate": 0.0985
+    },
+    "log-noise": {
+      "spans": 66,
+      "per_1k_lines": 0.256,
+      "file_rate": 0.0239
+    },
+    "dead-code": {
+      "spans": 2246,
+      "per_1k_lines": 8.717,
+      "file_rate": 0.225
+    },
+    "placeholder": {
+      "spans": 264,
+      "per_1k_lines": 1.025,
+      "file_rate": 0.0667
+    },
+    "hallucinated-import": {
+      "spans": 0,
+      "per_1k_lines": 0.0,
+      "file_rate": 0.0
+    }
+  }
+}
