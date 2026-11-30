@@ -56,13 +56,17 @@ def inject_requests(
     out: Path = Path("data/inject/requests.jsonl.gz"),
     seed: int = 0,
     limit: int = 0,
+    splits: str = typer.Option("train,val,test", help="comma-separated splits"),
+    skip_from: list[Path] = typer.Option([], help="request files whose source files to skip"),
+    per_file: int = typer.Option(0, help="requests per file (0: the per-split default)"),
 ) -> None:
     """Write one teacher request per (file, function, label) choice."""
     import gzip
 
-    from slopdet.inject.pipeline import build_requests
+    from slopdet.inject.pipeline import build_requests, iter_jsonl
 
-    counts = build_requests(corpus, out, seed)
+    skip = frozenset(r["sample_id"] for p in skip_from for r in iter_jsonl(p))
+    counts = build_requests(corpus, out, seed, tuple(splits.split(",")), skip, per_file)
     if limit:  # a pilot subset, spread over the whole file
         with gzip.open(out, "rb") as f:
             rows = f.readlines()
@@ -157,14 +161,38 @@ def real_apply_judge(
     responses: Path,
     out: Path,
     source: str = "judge",
+    min_confidence: int = typer.Option(1, help="keep judge spans with confidence >= this (1-3)"),
 ) -> None:
     """Attach judge spans to samples (unparseable answers are dropped and counted)."""
     from slopdet.realgen import apply_judge
     from slopdet.schema import read_jsonl, write_jsonl
 
-    labeled, stats = apply_judge(list(read_jsonl(samples)), responses, source)
+    labeled, stats = apply_judge(list(read_jsonl(samples)), responses, source, min_confidence)
     write_jsonl(out, labeled)
     typer.echo(json.dumps(dict(stats)))
+
+
+@app.command("assemble")
+def assemble_cmd(
+    injected: list[Path] = typer.Option(..., help="injected sample files"),
+    human_judged: list[Path] = typer.Option(..., help="judge-labeled human files"),
+    others: list[Path] = typer.Option([], help="judge-labeled generated or human files to include"),
+    out: Path = typer.Option(..., help="output samples JSONL"),
+    stats: Path = typer.Option(..., help="label-source counts JSON"),
+) -> None:
+    """Merge injected, judge and rule labels into one training file (M6)."""
+    from slopdet.assemble import assemble
+    from slopdet.schema import read_jsonl, write_jsonl
+
+    human = {s.id: s for p in human_judged for s in read_jsonl(p)}
+    rows, counts = assemble(
+        [s for p in injected for s in read_jsonl(p)],
+        human,
+        [s for p in others for s in read_jsonl(p)],
+    )
+    write_jsonl(out, rows)
+    _write_json(stats, counts)
+    typer.echo(json.dumps(counts))
 
 
 @app.command("train")

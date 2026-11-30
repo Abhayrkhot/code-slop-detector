@@ -101,7 +101,28 @@ def clean_block(block: str, label: str) -> str:
             if GIVEAWAY_COMMENT.search(comment) and "'" not in comment and '"' not in comment:
                 ln = code.rstrip()
         out.append(ln)
-    return "\n".join(out) + "\n"
+    return _rename_giveaway_names("\n".join(out) + "\n")
+
+
+_GIVEAWAY_NAME = re.compile(r"\b(?:unused|dead|redundant|dummy_unused)_([A-Za-z_]\w*)")
+
+
+def _rename_giveaway_names(block: str) -> str:
+    """`unused_retries` -> `retries` when that name is free, a valid identifier and not a keyword
+    or builtin. Names that would collide are left alone (the sample is then rejected)."""
+    import builtins
+    import keyword
+
+    taken = set(re.findall(r"\b[A-Za-z_]\w*\b", block))
+    for full, base in {(m.group(0), m.group(1)) for m in _GIVEAWAY_NAME.finditer(block)}:
+        if base in taken or keyword.iskeyword(base) or hasattr(builtins, base) or len(base) < 2:
+            continue
+        block = re.sub(rf"\b{re.escape(full)}\b", base, block)
+        taken.add(base)
+    return block
+
+
+_STRING = re.compile(r"""("|')(?:\\.|(?!\1).)*\1""")
 
 
 def splice(original: str, start: int, end: int, indent: str, new_block: str) -> str:
@@ -462,10 +483,15 @@ def extract(
     comments = _comment_lines(code)
     for ln in changed:
         text = lines[ln - 1] if ln <= len(lines) else ""
+        hit: bool
         if label == "placeholder":
-            hit = PLACEHOLDER_GIVEAWAY.search(text)
-        else:
-            hit = (GIVEAWAY_COMMENT if ln in comments else GIVEAWAY).search(text)
+            hit = bool(PLACEHOLDER_GIVEAWAY.search(text))
+        elif ln in comments:
+            hit = bool(GIVEAWAY_COMMENT.search(text))
+        else:  # identifiers, plus the text of string literals ("this value is never used")
+            hit = bool(GIVEAWAY.search(text)) or any(
+                GIVEAWAY_COMMENT.search(m.group(0)) for m in _STRING.finditer(text)
+            )
         if hit:
             raise Reject("giveaway")
     labeled = {ln for s, e in merged for ln in range(s, e + 1)}

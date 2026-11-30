@@ -11,6 +11,16 @@
 | M6 | Train ModernBERT-base line tagger | per-line multi-label head plus file score; data-mix ablation (injected only, real only, both) |
 | M7 | Evaluation, packaging, README | all protocol metrics with CIs; CLI and pre-commit hook; ONNX int8 CPU latency; README generated from `results/` |
 
+## End goal: scan, fix, open pull requests
+
+The detector is step one of a hosted service that scans repositories, rewrites slop into clean
+code and opens small pull requests.
+
+| Milestone | Deliverable | Done when |
+|---|---|---|
+| M8 | Fixer: a small code model that rewrites flagged spans | trained on the reversed M3 pairs (slop -> original human code, conditioned on the label); every fix must parse, keep the repo's tests passing, clear the detector's flag and stay a minimal diff; measured on held-out repos |
+| M9 | Pull-request bot | GitHub App hosted on the box: scans on push or on a schedule, opens one focused PR per file or label with an explanation and the checks it passed; runs only on repos that opted in (installed the app), with rate limits |
+
 ## Where things run
 
 - Git is canonical on the box (`~/Projects/code-slop-detector`); the Mac copy is an edit mirror

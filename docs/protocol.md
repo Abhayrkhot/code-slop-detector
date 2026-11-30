@@ -93,3 +93,21 @@ using them requires accepting extra license terms.
 The M3 injection teacher is Qwen3-Coder-30B-A3B-Instruct-FP8, a training-family model. No
 test-only model is used to write, inject or label any training data. gpt-oss-20b is not a
 generator, so the judge never labels code from its own family.
+
+### 2026-11-30b: larger training corpus, held-out sets unchanged
+
+Made before any model was trained. Three changes, all to training data only:
+
+1. **Long files are split, not dropped.** Training files over 400 lines are cut at top-level
+   statement boundaries into chunks of at most 400 lines; each chunk keeps the module's top-level
+   imports that it uses. Statements too long to fit a chunk are skipped.
+2. **Per-repo cap 300 -> 600 for training repos.** The first 300 files in path-hash order are the
+   v1 selection, so v1 files remain a subset.
+3. **About 1,000 more repos, training only.** Same selection rules and cutoff (last commit before
+   2021-06-01, created before 2019-06-01), plus a "large" band (500+ stars, repository size
+   >= 20 MB). These repos carry `split: train` in the lock, so the hash split never moves them into
+   val or test.
+
+Near-duplicate removal still keeps test, then val, then train copies, and within train keeps v1
+files before additions. Rebuilding with the new code reproduces val and test byte for byte
+(SHA-256 checked) and keeps every v1 training file unchanged.

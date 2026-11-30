@@ -29,6 +29,15 @@ DEFINITIONS = {
     "placeholder": "Stub or unfinished code: pass/.../NotImplementedError bodies outside abstract methods, TODO/FIXME without an issue reference, 'in a real implementation', 'for now', dummy data.",
 }
 
+NOT_SLOP = (
+    "Not slop (do not label): comments that explain why, units, invariants or edge cases; "
+    "section-header comments; docstrings of public functions that document behavior, raised "
+    "errors or non-obvious parameters; narrow exceptions handled on purpose (e.g. `except "
+    "KeyError: return default` for an optional key); validation of external input at an API "
+    "boundary; prints that are a script's intended output; ordinary assignments and calls; "
+    "style preferences."
+)
+
 SYSTEM = (
     'You are a meticulous senior Python reviewer. You label low-quality patterns ("slop") '
     "in code, line by line, using a fixed taxonomy. Label only clear instances; most lines "
@@ -44,8 +53,12 @@ def build_messages(code: str) -> list[dict[str, str]]:
         "Span rule: mark the smallest set of lines a reviewer would point at (comment lines; "
         "condition lines of checks; except line through handler body; def/class header lines "
         "for abstractions and whole-test problems; the statement lines otherwise).\n\n"
+        f"{NOT_SLOP}\n\n"
         "Answer with only a JSON array, one object per instance: "
-        '{"start": <line>, "end": <line>, "label": "<label>"}. Use [] if there is no slop.\n\n'
+        '{"start": <line>, "end": <line>, "label": "<label>", "confidence": <1-3>}. '
+        "Confidence 3: a strict reviewer would certainly flag it in code review; 2: likely; "
+        "1: borderline. Leave out cases you would not raise in a real review. "
+        "Use [] if there is no slop.\n\n"
         f"Code:\n{numbered}"
     )
     return [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
@@ -83,5 +96,9 @@ def parse_spans(text: str, n_lines: int, source: str = "judge") -> list[Span] | 
         start, end = max(1, start), min(n_lines, max(start, end))
         if start > n_lines:
             continue
-        out.append(Span(start, end, lab, source=source))
+        try:
+            conf = min(3, max(1, int(it.get("confidence", 2))))
+        except (TypeError, ValueError):
+            conf = 2
+        out.append(Span(start, end, lab, score=round(conf / 3, 4), source=source))
     return out

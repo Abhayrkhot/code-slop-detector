@@ -261,8 +261,9 @@ def build_judge_requests(samples: list[Sample], out: Path) -> int:
 
 
 def apply_judge(
-    samples: list[Sample], responses: Path, source: str = "judge"
+    samples: list[Sample], responses: Path, source: str = "judge", min_confidence: int = 1
 ) -> tuple[list[Sample], Counter[str]]:
+    """Attach judge spans; spans below `min_confidence` (1-3) are dropped."""
     resp = {r["id"]: r for r in iter_jsonl(responses)}
     stats: Counter[str] = Counter()
     out = []
@@ -276,5 +277,7 @@ def apply_judge(
             stats["unparseable"] += 1
             continue
         stats["labeled"] += 1
-        out.append(Sample(s.id, s.code, spans, s.split, s.origin, s.meta))
+        kept = [sp for sp in spans if sp.score >= min_confidence / 3 - 1e-6]
+        stats["spans_dropped_low_confidence"] += len(spans) - len(kept)
+        out.append(Sample(s.id, s.code, kept, s.split, s.origin, s.meta))
     return out, stats

@@ -33,3 +33,13 @@ def test_parse_after_reasoning_and_filters_bad_items():
 def test_parse_empty_and_missing():
     assert parse_spans("No slop here. []", 5) == []
     assert parse_spans("I could not decide.", 5) is None
+
+
+def test_confidence_becomes_score():
+    spans = parse_spans(
+        '[{"start": 1, "end": 1, "label": "log-noise", "confidence": 3},'
+        ' {"start": 2, "end": 2, "label": "log-noise", "confidence": 1},'
+        ' {"start": 3, "end": 3, "label": "log-noise"}]',
+        5,
+    )
+    assert [round(s.score, 2) for s in spans] == [1.0, 0.33, 0.67]

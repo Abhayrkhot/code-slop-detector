@@ -1,0 +1,35 @@
+{
+  "stats": {
+    "accepted": 23174,
+    "reject:data_heavy": 11,
+    "reject:generated": 4,
+    "reject:length": 158,
+    "reject:long_line": 22,
+    "reject:no_code": 1915,
+    "reject:truncated_or_missing": 854,
+    "reject:unparseable": 862
+  },
+  "splits": {
+    "train": {
+      "qwen": 10941,
+      "olmo": 3482,
+      "deepseek": 3822,
+      "granite": 2272
+    },
+    "val": {
+      "qwen": 680,
+      "olmo": 217,
+      "deepseek": 269,
+      "granite": 143
+    },
+    "test": {
+      "qwen": 338,
+      "olmo": 107,
+      "deepseek": 118,
+      "granite": 74,
+      "microsoft": 174,
+      "mistral": 364,
+      "zai": 173
+    }
+  }
+}

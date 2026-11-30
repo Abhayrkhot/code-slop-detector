@@ -13,34 +13,47 @@
       "lines": 257667
     },
     "train": {
-      "repos": 333,
-      "files": 18038,
-      "lines": 2090879
+      "repos": 1307,
+      "files": 107980,
+      "lines": 16724737
     }
   },
   "drops": {
-    "data_heavy": 82,
-    "dup_exact": 117,
-    "dup_near": 695,
-    "generated": 711,
-    "length": 8004,
-    "long_line": 123,
-    "repo_cap": 13637,
-    "syntax": 374
+    "chunk_data_heavy": 376,
+    "chunk_generated": 17,
+    "chunk_length": 1868,
+    "chunk_long_line": 191,
+    "chunk_statement_too_long": 6587,
+    "chunks_kept": 32193,
+    "data_heavy": 376,
+    "dup_exact": 1951,
+    "dup_near": 4060,
+    "generated": 2183,
+    "length": 14250,
+    "long_line": 683,
+    "repo_cap": 23090,
+    "syntax": 1686
   },
-  "repos_in_lock": 450,
-  "repos_fetched": 450,
-  "repos_with_files": 434,
+  "repos_in_lock": 1450,
+  "repos_fetched": 1450,
+  "repos_with_files": 1408,
   "licenses": {
-    "MIT": 167,
-    "Apache-2.0": 127,
-    "BSD-3-Clause": 98,
-    "BSD-2-Clause": 35,
-    "ISC": 7
+    "MIT": 641,
+    "Apache-2.0": 420,
+    "BSD-3-Clause": 255,
+    "BSD-2-Clause": 78,
+    "ISC": 14
   },
   "bands": {
-    "1k-5k": 145,
-    "200-1k": 145,
-    "5k+": 144
+    "200-1k": 390,
+    "1k-5k": 389,
+    "5k+": 386,
+    "large": 243
+  },
+  "repos_added": 967,
+  "chunk_files": {
+    "test": 0,
+    "val": 0,
+    "train": 30645
   }
 }

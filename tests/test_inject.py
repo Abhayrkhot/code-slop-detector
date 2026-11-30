@@ -385,3 +385,27 @@ def test_clean_block_drops_giveaway_comments_only():
         "def f(x, verbose=0):\n    if x is not None:\n        return x  # the value\n"
     )
     assert clean_block("# placeholder for demo\nx = 1\n", "placeholder").startswith("# placeholder")
+
+
+def test_giveaway_names_are_renamed_when_free():
+    from slopdet.inject.splice import clean_block
+
+    out = clean_block("def f(x):\n    unused_retries = 3\n    return x\n", "dead-code")
+    assert "    retries = 3" in out
+    # `x` is taken, so unused_x stays (and the sample will be rejected)
+    assert "unused_x" in clean_block("def f(x):\n    unused_x = 1\n    return x\n", "dead-code")
+
+
+def test_giveaway_in_string_literal_is_rejected():
+    with pytest.raises(Reject, match="giveaway"):
+        rewrite(
+            "load",
+            """
+            def load(path):
+                note = "this value is never used"
+                with open(path) as f:
+                    data = json.load(f)
+                return data["items"]
+            """,
+            "dead-code",
+        )

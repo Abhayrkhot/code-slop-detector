@@ -1,62 +1,62 @@
 {
-  "files": 18038,
-  "lines": 2090879,
-  "any_judgment_file_rate": 0.3085,
+  "files": 107980,
+  "lines": 16724737,
+  "any_judgment_file_rate": 0.347,
   "labels": {
     "restating-comment": {
-      "spans": 3153,
-      "per_1k_lines": 1.508,
-      "file_rate": 0.0962
+      "spans": 22806,
+      "per_1k_lines": 1.364,
+      "file_rate": 0.1086
     },
     "needless-abstraction": {
-      "spans": 405,
-      "per_1k_lines": 0.194,
-      "file_rate": 0.0181
+      "spans": 3439,
+      "per_1k_lines": 0.206,
+      "file_rate": 0.0205
     },
     "defensive-redundancy": {
-      "spans": 92,
-      "per_1k_lines": 0.044,
-      "file_rate": 0.003
+      "spans": 1078,
+      "per_1k_lines": 0.064,
+      "file_rate": 0.0043
     },
     "silent-fallback": {
-      "spans": 1517,
-      "per_1k_lines": 0.726,
-      "file_rate": 0.0519
+      "spans": 12044,
+      "per_1k_lines": 0.72,
+      "file_rate": 0.0613
     },
     "hollow-test": {
-      "spans": 2577,
-      "per_1k_lines": 1.232,
-      "file_rate": 0.0552
+      "spans": 20529,
+      "per_1k_lines": 1.227,
+      "file_rate": 0.0605
     },
     "reinvented-stdlib": {
-      "spans": 183,
-      "per_1k_lines": 0.088,
-      "file_rate": 0.0077
+      "spans": 1703,
+      "per_1k_lines": 0.102,
+      "file_rate": 0.0117
     },
     "verbose-logic": {
-      "spans": 4262,
-      "per_1k_lines": 2.038,
-      "file_rate": 0.138
+      "spans": 31540,
+      "per_1k_lines": 1.886,
+      "file_rate": 0.1617
     },
     "log-noise": {
-      "spans": 320,
-      "per_1k_lines": 0.153,
-      "file_rate": 0.0092
+      "spans": 2052,
+      "per_1k_lines": 0.123,
+      "file_rate": 0.0091
     },
     "dead-code": {
-      "spans": 17626,
-      "per_1k_lines": 8.43,
-      "file_rate": 0.2493
+      "spans": 259351,
+      "per_1k_lines": 15.507,
+      "file_rate": 0.4012
     },
     "placeholder": {
-      "spans": 3029,
-      "per_1k_lines": 1.449,
-      "file_rate": 0.0961
+      "spans": 22283,
+      "per_1k_lines": 1.332,
+      "file_rate": 0.1119
     },
     "hallucinated-import": {
-      "spans": 6,
-      "per_1k_lines": 0.003,
-      "file_rate": 0.0003
+      "spans": 136,
+      "per_1k_lines": 0.008,
+      "file_rate": 0.001
     }
   }
 }

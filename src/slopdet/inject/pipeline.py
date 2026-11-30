@@ -34,11 +34,11 @@ LABEL_WEIGHT = defaultdict(lambda: 1.0, {"hollow-test": 4.0})
 SPLITS = ("train", "val", "test")
 
 
-def _open(path: Path, mode: str = "rb") -> Any:
-    return gzip.open(path, mode) if path.suffix == ".gz" else open(path, mode)
+def _open(path: Path | str, mode: str = "rb") -> Any:
+    return gzip.open(path, mode) if str(path).endswith(".gz") else open(path, mode)
 
 
-def iter_jsonl(path: Path) -> Iterator[dict[str, Any]]:
+def iter_jsonl(path: Path | str) -> Iterator[dict[str, Any]]:
     with _open(path) as f:
         for line in f:
             if line.strip():
@@ -67,12 +67,23 @@ def _choose(
     return chosen
 
 
-def build_requests(corpus: Path, out: Path, seed: int = 0) -> Counter[str]:
+def build_requests(
+    corpus: Path,
+    out: Path,
+    seed: int = 0,
+    splits: tuple[str, ...] = SPLITS,
+    skip_sample_ids: frozenset[str] = frozenset(),
+    per_file: int = 0,
+) -> Counter[str]:
+    """Teacher requests. Requests for a file depend only on the file and the seed, so a file's
+    requests are identical across runs; `skip_sample_ids` and `per_file` build an add-on set."""
     counts: Counter[str] = Counter()
     out.parent.mkdir(parents=True, exist_ok=True)
     with gzip.open(out, "wb") as f:
-        for split in SPLITS:
+        for split in splits:
             for s in read_jsonl(corpus / f"human_{split}.jsonl"):
+                if s.id in skip_sample_ids:
+                    continue
                 path = s.meta.get("path", "")
                 targets = find_targets(s.code, path)
                 if not targets:
@@ -82,7 +93,8 @@ def build_requests(corpus: Path, out: Path, seed: int = 0) -> Counter[str]:
                 lines = s.code.splitlines()
                 imports = [ln for ln in lines if ln.startswith(("import ", "from "))]
                 pairs = [(t, lab) for t in targets for lab in eligible_labels(t)]
-                for k, (t, lab) in enumerate(_choose(rng, pairs, PER_FILE[split])):
+                n = per_file or PER_FILE[split]
+                for k, (t, lab) in enumerate(_choose(rng, pairs, n)):
                     call = None
                     if lab == "reinvented-stdlib":
                         variant = "replace-call" if t.calls and rng.random() < 0.7 else "helper"

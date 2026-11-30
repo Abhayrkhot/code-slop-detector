@@ -48,3 +48,44 @@ def test_line_map_tracks_reflowed_code():
     assert m[1] == 1
     assert m[n] == 3  # print(result) maps back to line 3
     assert all(m[k] == 2 for k in range(2, n))  # the reflowed call maps to line 2
+
+
+def test_chunk_module_splits_on_statements_and_keeps_used_imports():
+    from slopdet.corpus import chunk_module
+
+    funcs = "".join(
+        f"def f{i}(x):\n    y = os.path.join(x, '{i}')\n"
+        + "    y = y.strip()\n" * 8
+        + "    return y\n\n\n"
+        for i in range(40)
+    )
+    code = "import os\nimport json\n\n\n" + funcs + "def g():\n    return json.dumps({})\n"
+    chunks, skipped = chunk_module(code, max_lines=150)
+    assert skipped == 0
+    assert len(chunks) >= 4
+    for text, start in chunks:
+        assert text.count("\n") <= 150
+        assert text.startswith("import os\n")
+        assert start > 1
+    assert "import json" in chunks[-1][0]  # only the chunk with g() uses json
+    assert all("import json" not in t for t, _ in chunks[:-1])
+    names = [ln.split("(")[0] for t, _ in chunks for ln in t.splitlines() if ln.startswith("def ")]
+    assert names == [f"def f{i}" for i in range(40)] + ["def g"]
+
+
+def test_chunk_module_skips_statements_longer_than_budget():
+    from slopdet.corpus import chunk_module
+
+    big = "def huge():\n" + "    x = 1\n" * 300 + "\n\ndef small():\n    return 2\n"
+    chunks, skipped = chunk_module(big, max_lines=200)
+    assert skipped == 1
+    assert len(chunks) == 1
+    assert "def small" in chunks[0][0]
+
+
+def test_repo_split_override():
+    from slopdet.corpus import repo_split
+
+    repo = next(f"o/r{i}" for i in range(100) if split_for(f"o/r{i}") == "test")
+    assert repo_split({"repo": repo}) == "test"
+    assert repo_split({"repo": repo, "split": "train"}) == "train"
