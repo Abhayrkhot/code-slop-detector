@@ -73,4 +73,23 @@ any model are never shown to annotators.
 
 ## Amendments
 
-(none yet)
+### 2026-11-30: generator families and judge (before any M4 generation)
+
+All open-weight, ungated on Hugging Face. Gated families (Gemma, Llama) are left out because
+using them requires accepting extra license terms.
+
+| Role | Family | Models |
+|---|---|---|
+| Training generators (T-ai-seen) | Qwen | Qwen2.5-Coder-7B-Instruct, Qwen2.5-Coder-14B-Instruct, Qwen3-Coder-30B-A3B-Instruct-FP8 |
+| | DeepSeek | DeepSeek-Coder-V2-Lite-Instruct |
+| | IBM Granite | granite-3.3-8b-instruct |
+| | Ai2 OLMo | OLMo-2-1124-13B-Instruct |
+| **Test-only generators (T-ai-unseen)** | Mistral | Devstral-Small-2507, Mistral-Small-3.2-24B-Instruct-2506 |
+| | Microsoft | phi-4 |
+| | Z.ai | GLM-4-9B-0414 |
+| Judge (labels real AI code; baseline B1) | OpenAI open weights | gpt-oss-120b |
+| Second judge (agreement check on a subset) | Qwen | Qwen3-Coder-30B-A3B-Instruct-FP8 |
+
+The M3 injection teacher is Qwen3-Coder-30B-A3B-Instruct-FP8, a training-family model. No
+test-only model is used to write, inject or label any training data. gpt-oss-20b is not a
+generator, so the judge never labels code from its own family.

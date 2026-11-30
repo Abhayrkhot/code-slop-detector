@@ -65,6 +65,9 @@ def main() -> None:
     ap.add_argument("--top-p", type=float, default=0.9)
     ap.add_argument("--max-model-len", type=int, default=8192)
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--tokenizer-mode", default="auto", help="'mistral' for Mistral models")
+    ap.add_argument("--config-format", default="auto")
+    ap.add_argument("--load-format", default="auto")
     args = ap.parse_args()
 
     from vllm import LLM, SamplingParams
@@ -86,6 +89,9 @@ def main() -> None:
         gpu_memory_utilization=0.92,
         enable_prefix_caching=True,
         seed=args.seed,
+        tokenizer_mode=args.tokenizer_mode,
+        config_format=args.config_format,
+        load_format=args.load_format,
     )
     meta = {
         "model": args.model,

@@ -23,6 +23,7 @@ RUFF_LABELS: dict[str, str] = {
     "ARG001": "dead-code",  # unused function argument
     "ARG005": "dead-code",  # unused lambda argument
     "ERA001": "dead-code",  # commented-out code
+    "B018": "dead-code",  # useless expression
     # silent-fallback
     "S110": "silent-fallback",  # try / except / pass
     "S112": "silent-fallback",  # try / except / continue

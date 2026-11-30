@@ -38,6 +38,28 @@ MAX_UNLABELED = {
     "hollow-test": 0.9,
 }
 DEFAULT_MAX_UNLABELED = 0.6
+# Words that name the pattern instead of exhibiting it. In identifiers ("unused_var") they reject
+# the sample; in comments the comment is removed before splicing. Comment-only words also occur in
+# real code as identifiers ("verbose=0"), so they are matched only inside comments.
+GIVEAWAY = re.compile(
+    r"\bunused\w*|\bdead[_ ]code|\bredundant\w*|hand[- _]?(written|rolled)|\breimplement\w*|"
+    r"\bslop\b|_builtin\b|demonstrat\w*|\bhollow\b|\bneedless\w*",
+    re.IGNORECASE,
+)
+GIVEAWAY_COMMENT = re.compile(
+    GIVEAWAY.pattern + r"|\bverbose\w*|\bnoisy\b|\bunnecessar\w*|\bsilently\b|\bdefensive\w*|"
+    r"\bintentional\w*|\bpointless\b|\bnever (used|called|run|execute\w*)\b|\bstandard library\b|"
+    r"\broundabout\b|\bduplicat\w*",
+    re.IGNORECASE,
+)
+PLACEHOLDER_GIVEAWAY = re.compile(r"demonstrat\w*", re.IGNORECASE)
+WEAK_ASSERT_CALLS = {
+    "assertIsNotNone",
+    "assertIsInstance",
+    "assertTrue",
+    "assert_called",
+    "assert_called_once",
+}
 
 
 class Reject(Exception):
@@ -62,6 +84,24 @@ def extract_code(text: str) -> str:
     if stripped.startswith(("def ", "async def ", "@", "class ", "import ", "from ")):
         return stripped + "\n"
     raise Reject("no_code_block")
+
+
+def clean_block(block: str, label: str) -> str:
+    """Drop comments that name the pattern; keep the code. Placeholder comments are the pattern."""
+    if label == "placeholder":
+        return block
+    out = []
+    for ln in block.splitlines():
+        stripped = ln.lstrip()
+        if stripped.startswith("#"):
+            if GIVEAWAY_COMMENT.search(stripped):
+                continue
+        elif "  #" in ln:
+            code, _, comment = ln.partition("  #")
+            if GIVEAWAY_COMMENT.search(comment) and "'" not in comment and '"' not in comment:
+                ln = code.rstrip()
+        out.append(ln)
+    return "\n".join(out) + "\n"
 
 
 def splice(original: str, start: int, end: int, indent: str, new_block: str) -> str:
@@ -196,11 +236,19 @@ def _silent_fallback(v: View) -> list[tuple[int, int]]:
 def _defensive(v: View) -> list[tuple[int, int]]:
     out = []
     for n in ast.walk(v.tree):
-        if isinstance(n, ast.If | ast.Assert):
-            s, e = n.lineno, n.test.end_lineno or n.lineno
-            if any(s <= ln <= e for ln in v.changed):
-                out.append((s, e))
+        if isinstance(n, ast.If | ast.Assert) and n.lineno in v.changed:
+            out.append((n.lineno, n.test.end_lineno or n.lineno))
     return out
+
+
+def _defensive_explained(v: View) -> set[int]:
+    """Lines of added checks (including their raise/return bodies) count as explained."""
+    lines: set[int] = set()
+    for n in ast.walk(v.tree):
+        if isinstance(n, ast.If) and n.lineno in v.changed:
+            body_end = n.body[-1].end_lineno or n.lineno
+            lines.update(range(n.lineno, body_end + 1))
+    return lines
 
 
 def _hollow(v: View) -> list[tuple[int, int]]:
@@ -213,6 +261,18 @@ def _hollow(v: View) -> list[tuple[int, int]]:
     )
     if not has_assert:
         return [header(fn)]
+    mocked = any(
+        isinstance(c, ast.Call)
+        and call_name(c) in {"patch", "Mock", "MagicMock", "object"}
+        and c.lineno in v.changed
+        for c in ast.walk(fn)
+    )
+    swallowed = any(
+        isinstance(h, ast.ExceptHandler) and _hits(h, v.changed) and not reraises_or_exits(h)
+        for h in ast.walk(fn)
+    )
+    if not (mocked or swallowed) and _has_strong_assertion(fn):
+        return []  # weak asserts were added next to real ones: the test still catches bugs
     out = []
     for n in ast.walk(fn):
         if (isinstance(n, ast.Assert) and _hits(n, v.changed)) or (
@@ -226,6 +286,35 @@ def _hollow(v: View) -> list[tuple[int, int]]:
             ):
                 out.append((n.lineno, n.end_lineno or n.lineno))
     return out
+
+
+def _weak_assert(test: ast.AST) -> bool:
+    if isinstance(test, ast.Constant):
+        return bool(test.value)
+    if isinstance(test, ast.Name | ast.Attribute):
+        return True
+    if isinstance(test, ast.Call) and call_name(test) in {"isinstance", "hasattr", "callable"}:
+        return True
+    return (
+        isinstance(test, ast.Compare)
+        and len(test.ops) == 1
+        and isinstance(test.ops[0], ast.IsNot | ast.Is)
+        and isinstance(test.comparators[0], ast.Constant)
+        and test.comparators[0].value is None
+    )
+
+
+def _has_strong_assertion(fn: ast.AST) -> bool:
+    for n in ast.walk(fn):
+        if isinstance(n, ast.Assert) and not _weak_assert(n.test):
+            return True
+        if isinstance(n, ast.Call):
+            name = call_name(n)
+            if name in RAISES or (ASSERTISH.match(name) and name not in WEAK_ASSERT_CALLS):
+                if name == "assertTrue" and n.args and _weak_assert(n.args[0]):
+                    continue
+                return True
+    return False
 
 
 def _reinvented(v: View) -> list[tuple[int, int]]:
@@ -279,6 +368,17 @@ def _dead(v: View) -> list[tuple[int, int]]:
     c = Ctx(v.tree, v.code.splitlines())
     spans = [(s.start, s.end) for s in v.ruff_dead]
     spans += list(unreachable(c))
+    fn = _find_function(v.tree, v.target)
+    if fn is not None:
+        used = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name)}
+        for a in fn.args.posonlyargs + fn.args.args + fn.args.kwonlyargs:
+            if a.arg not in used and a.arg not in {"self", "cls"} and not a.arg.startswith("_"):
+                spans.append((a.lineno, a.end_lineno or a.lineno))
+        for n in ast.walk(fn):  # expression statements with no effect
+            if isinstance(n, ast.Expr) and isinstance(
+                n.value, ast.Name | ast.BinOp | ast.Compare | ast.Attribute | ast.Subscript
+            ):
+                spans.append((n.lineno, n.end_lineno or n.lineno))
     return [(s, e) for s, e in spans if any(s <= ln <= e for ln in v.changed)]
 
 
@@ -318,6 +418,20 @@ def parse_pair(original: str, new: str | None) -> tuple[ast.Module, ast.Module]:
         raise Reject("syntax") from e
 
 
+def _placeholder_explained(v: View) -> set[int]:
+    """Changed lines right after a placeholder comment are the stand-in it describes."""
+    lines: set[int] = set()
+    for _s, e in _placeholder(v):
+        lines.update(ln for ln in range(e + 1, e + 4) if ln in v.changed)
+    return lines
+
+
+EXPLAINERS: dict[str, Callable[[View], set[int]]] = {
+    "defensive-redundancy": _defensive_explained,
+    "placeholder": _placeholder_explained,
+}
+
+
 def extract(
     label: str,
     code: str,
@@ -344,8 +458,19 @@ def extract(
             merged.append((s, e))
     if not merged:
         raise Reject("no_pattern")
+    lines = code.splitlines()
+    comments = _comment_lines(code)
+    for ln in changed:
+        text = lines[ln - 1] if ln <= len(lines) else ""
+        if label == "placeholder":
+            hit = PLACEHOLDER_GIVEAWAY.search(text)
+        else:
+            hit = (GIVEAWAY_COMMENT if ln in comments else GIVEAWAY).search(text)
+        if hit:
+            raise Reject("giveaway")
     labeled = {ln for s, e in merged for ln in range(s, e + 1)}
-    unlabeled = len(changed - labeled)
+    explained = labeled | (EXPLAINERS[label](view) if label in EXPLAINERS else set())
+    unlabeled = len(changed - explained)
     if unlabeled / len(changed) > MAX_UNLABELED.get(label, DEFAULT_MAX_UNLABELED):
         raise Reject("unrelated_changes")
     spans = [Span(s, e, label, source="inject") for s, e in merged]

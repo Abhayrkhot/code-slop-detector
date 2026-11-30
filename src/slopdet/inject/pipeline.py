@@ -18,6 +18,7 @@ from slopdet.inject.splice import (
     Injection,
     Reject,
     changed_lines,
+    clean_block,
     extract,
     extract_code,
     new_line_of,
@@ -217,7 +218,7 @@ def build_injected(
             continue
         t = _target(req)
         try:
-            block = extract_code(r["text"])
+            block = clean_block(extract_code(r["text"]), lab)
         except Reject as e:
             stats[lab][f"reject:{e.reason}"] += 1
             continue

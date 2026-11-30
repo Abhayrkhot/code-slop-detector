@@ -173,14 +173,14 @@ def test_dead_code_uses_ruff_findings():
         "load",
         """
         def load(path):
-            unused_flag = True
+            retries = 3
             with open(path) as f:
                 data = json.load(f)
             return data["items"]
         """,
         "dead-code",
     )
-    assert [t[0].strip() for t in span_text(inj)] == ["unused_flag = True"]
+    assert [t[0].strip() for t in span_text(inj)] == ["retries = 3"]
 
 
 def test_rejects():
@@ -303,3 +303,85 @@ def test_build_requests_counts(tmp_path):
     assert len({r["id"] for r in rows}) == 8
     assert {r["target"]["name"] for r in rows} == {"load", "total", "test_total"}
     assert all(r["messages"][0]["role"] == "system" for r in rows)
+
+
+def test_giveaway_names_are_rejected():
+    with pytest.raises(Reject, match="giveaway"):
+        rewrite(
+            "load",
+            """
+            def load(path):
+                unused_var = "this variable is never used"
+                with open(path) as f:
+                    data = json.load(f)
+                return data["items"]
+            """,
+            "dead-code",
+        )
+
+
+def test_hollow_test_rejected_when_strong_assert_remains():
+    with pytest.raises(Reject, match="no_pattern"):
+        rewrite(
+            "test_total",
+            """
+            def test_total():
+                s = Store()
+                rows = []
+                assert s.total(rows) is not None
+                assert s.total(rows) == 0
+            """,
+            "hollow-test",
+        )
+
+
+def test_defensive_check_body_is_not_unrelated():
+    inj = rewrite(
+        "load",
+        """
+        def load(path):
+            if not isinstance(path, str):
+                raise TypeError(
+                    f"path must be a string, got {type(path).__name__} instead of str"
+                )
+            with open(path) as f:
+                data = json.load(f)
+            if data is None:
+                raise ValueError("no data")
+            return data["items"]
+        """,
+        "defensive-redundancy",
+    )
+    assert [t[0].strip() for t in span_text(inj)] == [
+        "if not isinstance(path, str):",
+        "if data is None:",
+    ]
+
+
+def test_dead_code_unused_parameter():
+    inj = rewrite(
+        "load",
+        """
+        def load(path, encoding="utf-8"):
+            with open(path) as f:
+                data = json.load(f)
+            return data["items"]
+        """,
+        "dead-code",
+    )
+    assert inj.spans
+
+
+def test_clean_block_drops_giveaway_comments_only():
+    from slopdet.inject.splice import clean_block
+
+    block = (
+        "def f(x, verbose=0):\n"
+        "    # Redundant defensive check\n"
+        "    if x is not None:  # silently guard\n"
+        "        return x  # the value\n"
+    )
+    assert clean_block(block, "defensive-redundancy") == (
+        "def f(x, verbose=0):\n    if x is not None:\n        return x  # the value\n"
+    )
+    assert clean_block("# placeholder for demo\nx = 1\n", "placeholder").startswith("# placeholder")

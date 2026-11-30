@@ -1,0 +1,188 @@
+{
+  "teacher": "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+  "labels": {
+    "dead-code": {
+      "accepted": 62,
+      "changed_lines": 230,
+      "labeled_lines": 146,
+      "reject:giveaway": 155,
+      "reject:no_change": 1,
+      "reject:no_pattern": 16,
+      "reject:truncated": 1,
+      "reject:unrelated_changes": 10,
+      "requests": 245,
+      "unlabeled_lines": 84,
+      "accept_rate": 0.2531,
+      "mean_labeled_lines": 2.35,
+      "unlabeled_share": 0.3652
+    },
+    "defensive-redundancy": {
+      "accepted": 166,
+      "changed_lines": 970,
+      "labeled_lines": 494,
+      "reject:no_change": 2,
+      "reject:no_pattern": 1,
+      "requests": 169,
+      "unlabeled_lines": 97,
+      "accept_rate": 0.9822,
+      "mean_labeled_lines": 2.98,
+      "unlabeled_share": 0.1
+    },
+    "hollow-test": {
+      "accepted": 89,
+      "changed_lines": 418,
+      "labeled_lines": 476,
+      "reject:no_change": 10,
+      "reject:no_pattern": 34,
+      "reject:truncated": 1,
+      "reject:unrelated_changes": 23,
+      "requests": 157,
+      "unlabeled_lines": 76,
+      "accept_rate": 0.5669,
+      "mean_labeled_lines": 5.35,
+      "unlabeled_share": 0.1818
+    },
+    "log-noise": {
+      "accepted": 227,
+      "changed_lines": 2122,
+      "labeled_lines": 1898,
+      "requests": 227,
+      "unlabeled_lines": 225,
+      "accept_rate": 1.0,
+      "mean_labeled_lines": 8.36,
+      "unlabeled_share": 0.106
+    },
+    "needless-abstraction": {
+      "accepted": 146,
+      "changed_lines": 1634,
+      "labeled_lines": 207,
+      "reject:no_pattern": 3,
+      "reject:truncated": 1,
+      "reject:unformattable": 2,
+      "requests": 152,
+      "unlabeled_lines": 1428,
+      "accept_rate": 0.9605,
+      "mean_labeled_lines": 1.42,
+      "unlabeled_share": 0.8739
+    },
+    "placeholder": {
+      "accepted": 231,
+      "changed_lines": 592,
+      "labeled_lines": 338,
+      "reject:giveaway": 5,
+      "reject:unrelated_changes": 5,
+      "requests": 241,
+      "unlabeled_lines": 30,
+      "accept_rate": 0.9585,
+      "mean_labeled_lines": 1.46,
+      "unlabeled_share": 0.0507
+    },
+    "reinvented-stdlib": {
+      "accepted": 150,
+      "changed_lines": 1068,
+      "labeled_lines": 902,
+      "reject:giveaway": 13,
+      "reject:no_change": 4,
+      "reject:no_pattern": 5,
+      "requests": 172,
+      "unlabeled_lines": 201,
+      "accept_rate": 0.8721,
+      "mean_labeled_lines": 6.01,
+      "unlabeled_share": 0.1882
+    },
+    "restating-comment": {
+      "accepted": 234,
+      "changed_lines": 2094,
+      "labeled_lines": 1985,
+      "reject:giveaway": 1,
+      "reject:truncated": 1,
+      "reject:unrelated_changes": 2,
+      "requests": 238,
+      "unlabeled_lines": 233,
+      "accept_rate": 0.9832,
+      "mean_labeled_lines": 8.48,
+      "unlabeled_share": 0.1113
+    },
+    "silent-fallback": {
+      "accepted": 145,
+      "changed_lines": 596,
+      "labeled_lines": 413,
+      "reject:no_change": 5,
+      "reject:no_pattern": 7,
+      "reject:unformattable": 1,
+      "reject:unrelated_changes": 22,
+      "requests": 180,
+      "unlabeled_lines": 189,
+      "accept_rate": 0.8056,
+      "mean_labeled_lines": 2.85,
+      "unlabeled_share": 0.3171
+    },
+    "verbose-logic": {
+      "accepted": 211,
+      "changed_lines": 2906,
+      "labeled_lines": 2840,
+      "reject:no_change": 2,
+      "reject:too_big": 3,
+      "reject:truncated": 2,
+      "reject:unformattable": 1,
+      "requests": 219,
+      "unlabeled_lines": 66,
+      "accept_rate": 0.9635,
+      "mean_labeled_lines": 13.46,
+      "unlabeled_share": 0.0227
+    }
+  },
+  "splits": {
+    "train": {
+      "samples": 1503,
+      "source_files": 1503,
+      "composites": 0,
+      "spans": {
+        "defensive-redundancy": 420,
+        "restating-comment": 1079,
+        "needless-abstraction": 147,
+        "silent-fallback": 188,
+        "placeholder": 306,
+        "verbose-logic": 620,
+        "hollow-test": 149,
+        "log-noise": 1679,
+        "reinvented-stdlib": 152,
+        "dead-code": 123
+      }
+    },
+    "val": {
+      "samples": 89,
+      "source_files": 89,
+      "composites": 0,
+      "spans": {
+        "reinvented-stdlib": 11,
+        "restating-comment": 76,
+        "placeholder": 23,
+        "verbose-logic": 34,
+        "defensive-redundancy": 31,
+        "log-noise": 80,
+        "hollow-test": 19,
+        "dead-code": 10,
+        "needless-abstraction": 5,
+        "silent-fallback": 8
+      }
+    },
+    "test": {
+      "samples": 69,
+      "source_files": 69,
+      "composites": 0,
+      "spans": {
+        "restating-comment": 88,
+        "reinvented-stdlib": 7,
+        "dead-code": 6,
+        "placeholder": 9,
+        "defensive-redundancy": 26,
+        "needless-abstraction": 4,
+        "silent-fallback": 9,
+        "log-noise": 73,
+        "verbose-logic": 15,
+        "hollow-test": 8
+      }
+    }
+  }
+}

@@ -14,6 +14,9 @@ Rules:
 - Keep the function's name and signature. Keep its behavior unless the pattern itself changes it.
 - Change only what the pattern needs. Leave unrelated lines exactly as they are.
 - Never add comments that point out, apologize for, or label the pattern.
+- Use names and wording a real developer would use. Never name variables, functions or
+  docstrings after the pattern (no `unused_x`, `redundant_check`, `my_max_builtin`,
+  "hand-written", "for demonstration").
 - Return only code: the complete rewritten function in one ```python block, with no explanation."""
 
 VARIANTS: dict[str, list[tuple[str, str]]] = {

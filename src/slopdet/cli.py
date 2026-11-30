@@ -91,6 +91,82 @@ def inject_build(
     typer.echo(json.dumps(res["splits"]))
 
 
+real_app = typer.Typer(no_args_is_help=True, help="Real AI-written code and judge labels (M4).")
+app.add_typer(real_app, name="real")
+
+
+@real_app.command("describe")
+def real_describe(
+    corpus: Path = Path("data/corpus"),
+    out: Path = Path("data/real/describe.jsonl.gz"),
+    seed: int = 0,
+) -> None:
+    """Teacher requests that turn human functions and files into task descriptions."""
+    from slopdet.realgen import build_describe_requests
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    typer.echo(json.dumps(dict(sorted(build_describe_requests(corpus, out, seed).items()))))
+
+
+@real_app.command("generate")
+def real_generate(
+    describe: Path = Path("data/real/describe.jsonl.gz"),
+    responses: Path = Path("data/real/describe_responses.jsonl"),
+    out: Path = Path("data/real/gen_requests"),
+    seed: int = 0,
+) -> None:
+    """One generation request file per model, from the task descriptions."""
+    from slopdet.realgen import build_generation_requests
+
+    counts = build_generation_requests(describe, responses, out, seed)
+    typer.echo(json.dumps(dict(sorted(counts.items()))))
+
+
+@real_app.command("build")
+def real_build(
+    requests: Path = Path("data/real/gen_requests"),
+    responses: Path = Path("data/real/gen_responses"),
+    out: Path = Path("data/real"),
+    report: Path = Path("results/real/generation.json"),
+) -> None:
+    """Canonicalize and filter generated code into samples."""
+    from slopdet.realgen import build_generated
+
+    res = build_generated(requests, responses, out)
+    _write_json(report, res)
+    typer.echo(json.dumps(res["splits"]))
+
+
+@real_app.command("judge-requests")
+def real_judge_requests(
+    samples: list[Path] = typer.Argument(..., help="sample JSONL files to label"),
+    out: Path = typer.Option(..., help="judge requests (.jsonl.gz)"),
+) -> None:
+    """Judge requests for every sample in the given files."""
+    from slopdet.realgen import build_judge_requests
+    from slopdet.schema import read_jsonl
+
+    rows = [s for p in samples for s in read_jsonl(p)]
+    out.parent.mkdir(parents=True, exist_ok=True)
+    typer.echo(f"{build_judge_requests(rows, out)} judge requests -> {out}")
+
+
+@real_app.command("apply-judge")
+def real_apply_judge(
+    samples: Path,
+    responses: Path,
+    out: Path,
+    source: str = "judge",
+) -> None:
+    """Attach judge spans to samples (unparseable answers are dropped and counted)."""
+    from slopdet.realgen import apply_judge
+    from slopdet.schema import read_jsonl, write_jsonl
+
+    labeled, stats = apply_judge(list(read_jsonl(samples)), responses, source)
+    write_jsonl(out, labeled)
+    typer.echo(json.dumps(dict(stats)))
+
+
 def _rules_batch(codes: list[str]) -> list[list[dict]]:
     from slopdet.rules import run_rules_many
 
@@ -182,6 +258,32 @@ def check_cmd(paths: list[Path]) -> None:
             typer.echo(f"{path}:{start}: {s.label} [{s.source}]")
             found += 1
     raise typer.Exit(1 if found else 0)
+
+
+@app.command("show")
+def show_cmd(
+    samples: Path,
+    label: str = typer.Option("", help="only spans with this label"),
+    n: int = 5,
+    seed: int = 0,
+    context: int = 2,
+) -> None:
+    """Print random labeled spans with surrounding lines, for manual review."""
+    import random
+
+    from slopdet.schema import read_jsonl
+
+    hits = [
+        (s, sp) for s in read_jsonl(samples) for sp in s.spans if not label or sp.label == label
+    ]
+    typer.echo(f"{len(hits)} spans")
+    for s, sp in random.Random(seed).sample(hits, min(n, len(hits))):
+        lines = s.code.splitlines()
+        lo, hi = max(1, sp.start - context), min(len(lines), sp.end + context)
+        typer.echo(f"--- {s.id}  {sp.label} [{sp.source}] lines {sp.start}-{sp.end}")
+        for i in range(lo, hi + 1):
+            mark = ">" if sp.start <= i <= sp.end else " "
+            typer.echo(f"{mark}{i:4d} {lines[i - 1]}")
 
 
 def _labels(spec: str) -> list[str]:
