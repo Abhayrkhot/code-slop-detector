@@ -28,8 +28,22 @@ dev = [
   "mypy>=2.0",
 ]
 
+# Training code: CPU torch on the box for tests; Explorer jobs use the vLLM image's CUDA torch.
+train = [
+  "torch>=2.6",
+  "transformers>=4.56",
+]
+
 [tool.uv]
 default-groups = ["dev"]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling>=1.27"]

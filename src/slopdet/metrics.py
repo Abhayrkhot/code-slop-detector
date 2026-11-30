@@ -105,12 +105,16 @@ def evaluate(
             span_c[i, j] = match_counts(g.spans, p, lab)
             line_c[i, j] = line_counts(g.spans, p, lab)
         pj = [s.score for s in p if s.label in judg]
-        file_score[i] = max(pj, default=0.0)
+        # Models report a file score of their own; rule baselines fall back to the max span score.
+        file_score[i] = float(by_id[g.id].meta.get("file_score", max(pj, default=0.0)))
         flagged[i] = bool(pj)
         file_pos[i] = any(s.label in judg for s in g.spans)
 
     support = span_c[:, :, 0].sum(0) + span_c[:, :, 2].sum(0)  # gold spans per label
-    active = support > 0
+    predicted = span_c[:, :, 0].sum(0) + span_c[:, :, 1].sum(0)
+    # A label counts toward the macro average if it has gold spans, or if it was predicted with
+    # none (its F1 is then 0), so false positives on absent labels are not free.
+    active = (support > 0) | (predicted > 0)
     out: dict[str, Any] = {"n_files": nf, "threshold": threshold, "labels": labels}
     for name, c in (("span", span_c), ("line", line_c)):
         tot = c.sum(0)
@@ -134,7 +138,7 @@ def evaluate(
             boots[b] = macro_f1(span_c[idx].sum(0), active)
         lo, hi = np.percentile(boots, [2.5, 97.5])
         out["span_macro_f1_ci95"] = [round(float(lo), 4), round(float(hi), 4)]
-    out["labels_without_gold"] = [lab for j, lab in enumerate(labels) if not active[j]]
+    out["labels_without_gold"] = [lab for j, lab in enumerate(labels) if support[j] == 0]
     a = auroc(file_score, file_pos)
     out["file_auroc"] = None if a is None else round(a, 4)
     clean = ~file_pos

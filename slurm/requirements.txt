@@ -1,0 +1,6 @@
+# Layered on the vLLM v0.34.0 image (torch, transformers, numpy come from the image), installed
+# under a constraints file built from the image's `pip freeze` so nothing in the image moves.
+orjson>=3.10
+typer>=0.15
+ruff==0.17.6
+datasketch>=1.6

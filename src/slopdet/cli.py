@@ -167,6 +167,37 @@ def real_apply_judge(
     typer.echo(json.dumps(dict(stats)))
 
 
+@app.command("train")
+def train_cmd(config: Path = typer.Argument(..., help="TrainConfig as JSON")) -> None:
+    """Train the line tagger (M6). Needs the `train` dependency group or the vLLM image."""
+    from slopdet.tagger.train import TrainConfig, train
+
+    cfg = TrainConfig(**json.loads(config.read_text()))
+    summary = train(cfg)
+    typer.echo(json.dumps(summary["best"]))
+
+
+@app.command("predict")
+def predict_cmd(
+    ckpt: Path,
+    samples: Path,
+    out: Path,
+    threshold: float = typer.Option(-1.0, help="defaults to the checkpoint's val threshold"),
+    batch_tokens: int = 32768,
+) -> None:
+    """Tagger predictions for samples, as spans at the operating threshold."""
+    from slopdet.schema import read_jsonl, write_jsonl
+    from slopdet.tagger.train import line_probs, load, to_predictions
+
+    model, tok, meta = load(ckpt)
+    rows = list(read_jsonl(samples))
+    max_len = int(meta["config"]["max_len"])
+    probs = line_probs(model, tok, rows, max_len, batch_tokens, bool(meta["config"]["bf16"]))
+    t = meta["threshold"] if threshold < 0 else threshold
+    n = write_jsonl(out, to_predictions(rows, probs, t))
+    typer.echo(f"wrote {n} predictions at threshold {t} to {out}")
+
+
 def _rules_batch(codes: list[str]) -> list[list[dict]]:
     from slopdet.rules import run_rules_many
 

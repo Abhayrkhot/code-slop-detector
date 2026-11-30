@@ -1,0 +1,123 @@
+import pytest
+
+torch = pytest.importorskip("torch")
+transformers = pytest.importorskip("transformers")
+
+from slopdet.schema import Sample, Span  # noqa: E402
+from slopdet.tagger.data import LABELS, collate, encode  # noqa: E402
+from slopdet.tagger.model import LineTagger  # noqa: E402
+from slopdet.tagger.train import (  # noqa: E402
+    TrainConfig,
+    batches,
+    line_probs,
+    load,
+    save,
+    spans_at,
+    to_predictions,
+    train,
+)
+
+
+@pytest.fixture(scope="module")
+def tokenizer():
+    try:
+        return transformers.AutoTokenizer.from_pretrained("answerdotai/ModernBERT-base")
+    except Exception as e:  # offline
+        pytest.skip(f"tokenizer unavailable: {e}")
+
+
+def tiny_model():
+    cfg = transformers.ModernBertConfig(
+        vocab_size=50368,
+        hidden_size=64,
+        intermediate_size=128,
+        num_hidden_layers=2,
+        num_attention_heads=2,
+        max_position_embeddings=1024,
+    )
+    return LineTagger.from_config(cfg, len(LABELS))
+
+
+CODE = "def f(x):\n    print('🚀 Starting...')\n\n    y = x + 1\n    return y\n"
+
+
+def sample(i=0, noisy=True):
+    spans = [Span(2, 2, "log-noise")] if noisy else []
+    code = CODE if noisy else CODE.replace("    print('🚀 Starting...')\n", "    z = 2\n")
+    return Sample(id=f"s{i}", code=code, spans=spans, split="train")
+
+
+def test_encode_aligns_lines(tokenizer):
+    (w,) = encode(sample(), tokenizer, max_len=256)
+    assert w.lines == [1, 2, 4, 5]  # blank line 3 has no tokens
+    assert w.line_ids[0] == -1
+    assert w.line_ids[-1] == -1
+    assert max(w.line_ids) == 3
+    j = LABELS.index("log-noise")
+    assert [row[j] for row in w.labels] == [0.0, 1.0, 0.0, 0.0]
+
+
+def test_encode_splits_long_files_on_line_boundaries(tokenizer):
+    code = "".join(f"value_{i} = compute_something({i})\n" for i in range(200))
+    ws = encode(Sample(id="x", code=code), tokenizer, max_len=128)
+    assert len(ws) > 1
+    assert [ln for w in ws for ln in w.lines] == list(range(1, 201))
+    assert all(len(w.input_ids) <= 128 for w in ws)
+
+
+def test_forward_shapes(tokenizer):
+    ws = encode(sample(), tokenizer, 256) + encode(sample(1, noisy=False), tokenizer, 256)
+    b = collate(ws, tokenizer.pad_token_id)
+    logits, file_logit, valid = tiny_model()(
+        b["input_ids"], b["attention_mask"], b["line_ids"], b["n_lines"]
+    )
+    assert logits.shape == (2, 4, len(LABELS))
+    assert file_logit.shape == (2,)
+    assert valid.sum().item() == 8
+
+
+def test_spans_at_bridges_blank_lines():
+    j = LABELS.index("restating-comment")
+    probs = {ln: [0.0] * len(LABELS) for ln in (1, 2, 4, 5)}
+    for ln in (2, 4):
+        probs[ln][j] = 0.9
+    spans = spans_at(probs, "a\nb\n\nc\nd\n", 0.5)
+    assert [(s.start, s.end, s.label) for s in spans] == [(2, 4, "restating-comment")]
+    assert spans[0].score == pytest.approx(0.9)
+
+
+def test_batches_respect_token_budget(tokenizer):
+    ws = [w for i in range(20) for w in encode(sample(i), tokenizer, 256)]
+    bs = batches(ws, 64, None)
+    assert sum(len(b) for b in bs) == 20
+    assert all(max(len(w.input_ids) for w in b) * len(b) <= 64 or len(b) == 1 for b in bs)
+
+
+def test_train_overfits_tiny_set_and_roundtrips(tmp_path, tokenizer):
+    from slopdet.schema import write_jsonl
+
+    data = [sample(i, noisy=i % 2 == 0) for i in range(16)]
+    write_jsonl(tmp_path / "train.jsonl", data)
+    write_jsonl(tmp_path / "val.jsonl", data[:6])
+    cfg = TrainConfig(
+        train=[str(tmp_path / "train.jsonl")],
+        val=str(tmp_path / "val.jsonl"),
+        out_dir=str(tmp_path / "run"),
+        max_len=128,
+        batch_tokens=512,
+        lr=3e-3,
+        head_lr=3e-3,
+        epochs=12,
+        warmup=0.0,
+        bf16=False,
+    )
+    torch.manual_seed(0)
+    summary = train(cfg, model=tiny_model(), tokenizer=tokenizer)
+    assert summary["best"]["span_macro_f1"] == 1.0
+    model, tok, ckpt = load(tmp_path / "run" / "best.pt", device="cpu")
+    probs = line_probs(model, tok, data[:2], 128, 512, bf16=False)
+    preds = to_predictions(data[:2], probs, ckpt["threshold"])
+    assert [(s.start, s.label) for s in preds[0].spans] == [(2, "log-noise")]
+    assert preds[1].spans == []
+    assert preds[0].meta["file_score"] > preds[1].meta["file_score"]
+    save(model, TrainConfig(), 0.5, tmp_path / "again.pt")
