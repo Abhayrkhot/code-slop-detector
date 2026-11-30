@@ -14,6 +14,8 @@ from slopdet.labels import JUDGMENT, LABEL_IDS
 app = typer.Typer(no_args_is_help=True, add_completion=False)
 corpus_app = typer.Typer(no_args_is_help=True, help="Build the human corpus.")
 app.add_typer(corpus_app, name="corpus")
+inject_app = typer.Typer(no_args_is_help=True, help="Inject slop with a teacher model (M3).")
+app.add_typer(inject_app, name="inject")
 
 
 @corpus_app.command("fetch")
@@ -46,6 +48,47 @@ def corpus_build(
     result = {"cutoff": CUTOFF_NOTE, "formatter": ver, **result}
     _write_json(stats, result)
     typer.echo(json.dumps(result["splits"]))
+
+
+@inject_app.command("requests")
+def inject_requests(
+    corpus: Path = Path("data/corpus"),
+    out: Path = Path("data/inject/requests.jsonl.gz"),
+    seed: int = 0,
+    limit: int = 0,
+) -> None:
+    """Write one teacher request per (file, function, label) choice."""
+    import gzip
+
+    from slopdet.inject.pipeline import build_requests
+
+    counts = build_requests(corpus, out, seed)
+    if limit:  # a pilot subset, spread over the whole file
+        with gzip.open(out, "rb") as f:
+            rows = f.readlines()
+        step = max(1, len(rows) // limit)
+        pilot = out.with_name(out.name.replace(".jsonl.gz", f"_pilot{limit}.jsonl.gz"))
+        with gzip.open(pilot, "wb") as f:
+            f.writelines(rows[::step][:limit])
+        typer.echo(f"pilot: {pilot}")
+    typer.echo(json.dumps(dict(sorted(counts.items()))))
+
+
+@inject_app.command("build")
+def inject_build(
+    requests: Path = Path("data/inject/requests.jsonl.gz"),
+    responses: Path = Path("data/inject/responses.jsonl"),
+    corpus: Path = Path("data/corpus"),
+    out: Path = Path("data/injected"),
+    report: Path = Path("results/injection/report.json"),
+    teacher: str = "Qwen/Qwen3-Coder-30B-A3B-Instruct-FP8",
+) -> None:
+    """Splice teacher rewrites into their files, validate them and write labeled samples."""
+    from slopdet.inject.pipeline import build_injected
+
+    res = build_injected(corpus, requests, responses, out, teacher)
+    _write_json(report, res)
+    typer.echo(json.dumps(res["splits"]))
 
 
 def _rules_batch(codes: list[str]) -> list[list[dict]]:
