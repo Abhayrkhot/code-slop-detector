@@ -1,0 +1,595 @@
+{
+  "model": "m6_inj_only",
+  "T-syn": {
+    "m6_inj_only": {
+      "n_files": 1815,
+      "span_macro_f1": 0.7677,
+      "span_macro_f1_ci95": [
+        0.755,
+        0.7796
+      ],
+      "line_macro_f1": 0.7807,
+      "file_auroc": 0.9856,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.8043,
+          "recall": 0.9824,
+          "f1": 0.8845,
+          "tp": 1451,
+          "fn": 26
+        },
+        "needless-abstraction": {
+          "precision": 0.8833,
+          "recall": 0.9265,
+          "f1": 0.9044,
+          "tp": 227,
+          "fn": 18
+        },
+        "defensive-redundancy": {
+          "precision": 0.9447,
+          "recall": 0.8819,
+          "f1": 0.9122,
+          "tp": 478,
+          "fn": 64
+        },
+        "silent-fallback": {
+          "precision": 0.4945,
+          "recall": 0.9339,
+          "f1": 0.6466,
+          "tp": 226,
+          "fn": 16
+        },
+        "hollow-test": {
+          "precision": 0.7391,
+          "recall": 0.9315,
+          "f1": 0.8242,
+          "tp": 136,
+          "fn": 10
+        },
+        "reinvented-stdlib": {
+          "precision": 0.8487,
+          "recall": 0.9149,
+          "f1": 0.8805,
+          "tp": 129,
+          "fn": 12
+        },
+        "verbose-logic": {
+          "precision": 0.7033,
+          "recall": 0.7874,
+          "f1": 0.7429,
+          "tp": 474,
+          "fn": 128
+        },
+        "log-noise": {
+          "precision": 0.9512,
+          "recall": 0.9968,
+          "f1": 0.9735,
+          "tp": 1872,
+          "fn": 6
+        },
+        "dead-code": {
+          "precision": 0.1687,
+          "recall": 0.9846,
+          "f1": 0.2881,
+          "tp": 192,
+          "fn": 3
+        },
+        "placeholder": {
+          "precision": 0.4519,
+          "recall": 0.9898,
+          "f1": 0.6205,
+          "tp": 291,
+          "fn": 3
+        }
+      },
+      "judgment_span_macro_f1": 0.8461,
+      "judgment_macro_recall": 0.9194,
+      "any_judgment_flag_rate": 0.8595
+    },
+    "B0": {
+      "n_files": 1815,
+      "span_macro_f1": 0.349,
+      "span_macro_f1_ci95": [
+        0.3326,
+        0.3649
+      ],
+      "line_macro_f1": 0.3135,
+      "file_auroc": 0.6408,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.2799,
+          "recall": 0.1442,
+          "f1": 0.1903,
+          "tp": 213,
+          "fn": 1264
+        },
+        "needless-abstraction": {
+          "precision": 0.6014,
+          "recall": 0.3388,
+          "f1": 0.4334,
+          "tp": 83,
+          "fn": 162
+        },
+        "defensive-redundancy": {
+          "precision": 0.2857,
+          "recall": 0.0148,
+          "f1": 0.0281,
+          "tp": 8,
+          "fn": 534
+        },
+        "silent-fallback": {
+          "precision": 0.4229,
+          "recall": 0.8843,
+          "f1": 0.5722,
+          "tp": 214,
+          "fn": 28
+        },
+        "hollow-test": {
+          "precision": 0.255,
+          "recall": 0.6164,
+          "f1": 0.3607,
+          "tp": 90,
+          "fn": 56
+        },
+        "reinvented-stdlib": {
+          "precision": 0.6333,
+          "recall": 0.4043,
+          "f1": 0.4935,
+          "tp": 57,
+          "fn": 84
+        },
+        "verbose-logic": {
+          "precision": 0.2011,
+          "recall": 0.2907,
+          "f1": 0.2378,
+          "tp": 175,
+          "fn": 427
+        },
+        "log-noise": {
+          "precision": 0.7717,
+          "recall": 0.3222,
+          "f1": 0.4545,
+          "tp": 605,
+          "fn": 1273
+        },
+        "dead-code": {
+          "precision": 0.0786,
+          "recall": 0.7795,
+          "f1": 0.1428,
+          "tp": 152,
+          "fn": 43
+        },
+        "placeholder": {
+          "precision": 0.4101,
+          "recall": 0.9694,
+          "f1": 0.5763,
+          "tp": 285,
+          "fn": 9
+        }
+      },
+      "judgment_span_macro_f1": 0.3463,
+      "judgment_macro_recall": 0.377,
+      "any_judgment_flag_rate": 0.6314
+    }
+  },
+  "T-ai-seen": {
+    "m6_inj_only": {
+      "n_files": 624,
+      "span_macro_f1": 0.2543,
+      "span_macro_f1_ci95": [
+        0.2178,
+        0.2873
+      ],
+      "line_macro_f1": 0.2273,
+      "file_auroc": 0.7518,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.7234,
+          "recall": 0.44,
+          "f1": 0.5471,
+          "tp": 1059,
+          "fn": 1348
+        },
+        "needless-abstraction": {
+          "precision": 0.3488,
+          "recall": 0.1899,
+          "f1": 0.2459,
+          "tp": 15,
+          "fn": 64
+        },
+        "defensive-redundancy": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 21
+        },
+        "silent-fallback": {
+          "precision": 0.5391,
+          "recall": 0.5586,
+          "f1": 0.5487,
+          "tp": 62,
+          "fn": 49
+        },
+        "hollow-test": {
+          "precision": 0.4375,
+          "recall": 0.1489,
+          "f1": 0.2222,
+          "tp": 7,
+          "fn": 40
+        },
+        "reinvented-stdlib": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 7
+        },
+        "verbose-logic": {
+          "precision": 0.087,
+          "recall": 0.0635,
+          "f1": 0.0734,
+          "tp": 4,
+          "fn": 59
+        },
+        "log-noise": {
+          "precision": 0.3484,
+          "recall": 0.4615,
+          "f1": 0.3971,
+          "tp": 54,
+          "fn": 63
+        }
+      },
+      "any_judgment_flag_rate": 0.7644
+    },
+    "B0": {
+      "n_files": 624,
+      "span_macro_f1": 0.233,
+      "span_macro_f1_ci95": [
+        0.1732,
+        0.287
+      ],
+      "line_macro_f1": 0.2158,
+      "file_auroc": 0.6315,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.4726,
+          "recall": 0.1255,
+          "f1": 0.1983,
+          "tp": 302,
+          "fn": 2105
+        },
+        "needless-abstraction": {
+          "precision": 0.22,
+          "recall": 0.1392,
+          "f1": 0.1705,
+          "tp": 11,
+          "fn": 68
+        },
+        "defensive-redundancy": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 21
+        },
+        "silent-fallback": {
+          "precision": 0.5,
+          "recall": 0.8108,
+          "f1": 0.6186,
+          "tp": 90,
+          "fn": 21
+        },
+        "hollow-test": {
+          "precision": 0.3158,
+          "recall": 0.383,
+          "f1": 0.3462,
+          "tp": 18,
+          "fn": 29
+        },
+        "reinvented-stdlib": {
+          "precision": 0.1429,
+          "recall": 0.1429,
+          "f1": 0.1429,
+          "tp": 1,
+          "fn": 6
+        },
+        "verbose-logic": {
+          "precision": 0.1485,
+          "recall": 0.5397,
+          "f1": 0.2329,
+          "tp": 34,
+          "fn": 29
+        },
+        "log-noise": {
+          "precision": 0.3158,
+          "recall": 0.1026,
+          "f1": 0.1548,
+          "tp": 12,
+          "fn": 105
+        }
+      },
+      "any_judgment_flag_rate": 0.6522
+    }
+  },
+  "T-ai-unseen": {
+    "m6_inj_only": {
+      "n_files": 708,
+      "span_macro_f1": 0.2439,
+      "span_macro_f1_ci95": [
+        0.1992,
+        0.285
+      ],
+      "line_macro_f1": 0.2473,
+      "file_auroc": 0.7427,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.7196,
+          "recall": 0.4532,
+          "f1": 0.5561,
+          "tp": 1142,
+          "fn": 1378
+        },
+        "needless-abstraction": {
+          "precision": 0.2444,
+          "recall": 0.1209,
+          "f1": 0.1618,
+          "tp": 11,
+          "fn": 80
+        },
+        "defensive-redundancy": {
+          "precision": 0.2353,
+          "recall": 0.1212,
+          "f1": 0.16,
+          "tp": 4,
+          "fn": 29
+        },
+        "silent-fallback": {
+          "precision": 0.5809,
+          "recall": 0.5852,
+          "f1": 0.583,
+          "tp": 79,
+          "fn": 56
+        },
+        "hollow-test": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 61
+        },
+        "reinvented-stdlib": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 3
+        },
+        "verbose-logic": {
+          "precision": 0.125,
+          "recall": 0.1282,
+          "f1": 0.1266,
+          "tp": 5,
+          "fn": 34
+        },
+        "log-noise": {
+          "precision": 0.3506,
+          "recall": 0.3776,
+          "f1": 0.3636,
+          "tp": 54,
+          "fn": 89
+        }
+      },
+      "any_judgment_flag_rate": 0.7585
+    },
+    "B0": {
+      "n_files": 708,
+      "span_macro_f1": 0.1921,
+      "span_macro_f1_ci95": [
+        0.1508,
+        0.233
+      ],
+      "line_macro_f1": 0.1777,
+      "file_auroc": 0.6321,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.4695,
+          "recall": 0.1254,
+          "f1": 0.1979,
+          "tp": 316,
+          "fn": 2204
+        },
+        "needless-abstraction": {
+          "precision": 0.1562,
+          "recall": 0.1099,
+          "f1": 0.129,
+          "tp": 10,
+          "fn": 81
+        },
+        "defensive-redundancy": {
+          "precision": 0.1429,
+          "recall": 0.0606,
+          "f1": 0.0851,
+          "tp": 2,
+          "fn": 31
+        },
+        "silent-fallback": {
+          "precision": 0.6485,
+          "recall": 0.7926,
+          "f1": 0.7133,
+          "tp": 107,
+          "fn": 28
+        },
+        "hollow-test": {
+          "precision": 0.2041,
+          "recall": 0.1639,
+          "f1": 0.1818,
+          "tp": 10,
+          "fn": 51
+        },
+        "reinvented-stdlib": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 3
+        },
+        "verbose-logic": {
+          "precision": 0.1092,
+          "recall": 0.4872,
+          "f1": 0.1784,
+          "tp": 19,
+          "fn": 20
+        },
+        "log-noise": {
+          "precision": 0.3077,
+          "recall": 0.028,
+          "f1": 0.0513,
+          "tp": 4,
+          "fn": 139
+        }
+      },
+      "any_judgment_flag_rate": 0.6469
+    }
+  },
+  "T-human": {
+    "m6_inj_only": {
+      "n_files": 2112,
+      "span_macro_f1": 0.1927,
+      "span_macro_f1_ci95": [
+        0.1732,
+        0.215
+      ],
+      "line_macro_f1": 0.1717,
+      "file_auroc": 0.7561,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.649,
+          "recall": 0.1165,
+          "f1": 0.1976,
+          "tp": 318,
+          "fn": 2411
+        },
+        "needless-abstraction": {
+          "precision": 0.375,
+          "recall": 0.075,
+          "f1": 0.125,
+          "tp": 21,
+          "fn": 259
+        },
+        "defensive-redundancy": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 90
+        },
+        "silent-fallback": {
+          "precision": 0.6678,
+          "recall": 0.7105,
+          "f1": 0.6885,
+          "tp": 189,
+          "fn": 77
+        },
+        "hollow-test": {
+          "precision": 0.1481,
+          "recall": 0.0721,
+          "f1": 0.097,
+          "tp": 8,
+          "fn": 103
+        },
+        "reinvented-stdlib": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 19
+        },
+        "verbose-logic": {
+          "precision": 0.1667,
+          "recall": 0.1145,
+          "f1": 0.1358,
+          "tp": 26,
+          "fn": 201
+        },
+        "log-noise": {
+          "precision": 0.495,
+          "recall": 0.2128,
+          "f1": 0.2976,
+          "tp": 50,
+          "fn": 185
+        }
+      },
+      "any_judgment_flag_rate": 0.2964
+    },
+    "B0": {
+      "n_files": 2112,
+      "span_macro_f1": 0.1655,
+      "span_macro_f1_ci95": [
+        0.1408,
+        0.1917
+      ],
+      "line_macro_f1": 0.1389,
+      "file_auroc": 0.626,
+      "per_label": {
+        "restating-comment": {
+          "precision": 0.4522,
+          "recall": 0.0883,
+          "f1": 0.1478,
+          "tp": 241,
+          "fn": 2488
+        },
+        "needless-abstraction": {
+          "precision": 0.3043,
+          "recall": 0.05,
+          "f1": 0.0859,
+          "tp": 14,
+          "fn": 266
+        },
+        "defensive-redundancy": {
+          "precision": 0.0714,
+          "recall": 0.0111,
+          "f1": 0.0192,
+          "tp": 1,
+          "fn": 89
+        },
+        "silent-fallback": {
+          "precision": 0.682,
+          "recall": 0.6128,
+          "f1": 0.6455,
+          "tp": 163,
+          "fn": 103
+        },
+        "hollow-test": {
+          "precision": 0.1984,
+          "recall": 0.4414,
+          "f1": 0.2737,
+          "tp": 49,
+          "fn": 62
+        },
+        "reinvented-stdlib": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fn": 19
+        },
+        "verbose-logic": {
+          "precision": 0.0592,
+          "recall": 0.1498,
+          "f1": 0.0849,
+          "tp": 34,
+          "fn": 193
+        },
+        "log-noise": {
+          "precision": 0.2727,
+          "recall": 0.0383,
+          "f1": 0.0672,
+          "tp": 9,
+          "fn": 226
+        }
+      },
+      "any_judgment_flag_rate": 0.3627
+    }
+  }
+}

@@ -138,3 +138,25 @@ Real code against the judge, span F1 per label (tagger / B0, gold spans in brack
 - **On pre-Copilot human code** the tagger flags 54.7% of files, fewer than the judge (57.9%), but
   only 1.8% of lines. Whether those lines are real slop needs the M5 gold set, which is also what a
   git hook's false-alarm rate depends on.
+
+### Data-mix ablation (`m6/m6_inj_only*.json`, `m6/m6_real_only*.json`)
+
+Same model, schedule, val set and threshold procedure as the main run; only the training origins
+change (`configs/m6_inj_only.json`, `configs/m6_real_only.json`). Injected only: 365,017 files,
+306M tokens per epoch, 59 minutes. Real only (human plus generated, judge and rule labels):
+126,758 files, 177M tokens per epoch, 37 minutes. Span macro F1 (95% CI):
+
+| Training data | Threshold | Val | T-syn | T-ai-seen | T-ai-unseen | T-human | Flags T-human files |
+|---|---|---|---|---|---|---|---|
+| Both (main run) | 0.94 | **0.673** | 0.702 (0.687-0.715) | 0.348 (0.311-0.380) | 0.383 (0.329-0.428) | 0.332 (0.295-0.360) | 54.7% |
+| Injected only | 0.99 | 0.570 | **0.768** (0.755-0.780) | 0.254 (0.218-0.287) | 0.244 (0.199-0.285) | 0.193 (0.173-0.215) | 29.6% |
+| Real only | 0.85 | 0.513 | 0.386 (0.370-0.399) | **0.392** (0.332-0.448) | **0.385** (0.328-0.428) | **0.378** (0.333-0.411) | 69.3% |
+| B0 (rules) | | | 0.349 | 0.233 | 0.192 | 0.166 | 36.3% |
+
+**What this means.** Each data source mostly teaches its own test. Injected-only training is best
+on injected slop but barely beats the rules on real code. Real-only training matches the judge
+best but finds injected slop little better than the rules (judgment macro recall 0.49 against
+0.94 for the main run; hollow-test recall 0.06), and it flags 69% of pre-Copilot human files,
+more than the judge does (57.9%). The mix is the only run that does well on both: it gives up
+0.07 on T-syn to injected-only, and on real code its intervals overlap real-only's. Val, which
+holds both kinds of labels, also picks the mix, so the main run stays the model.
