@@ -34,3 +34,14 @@ def test_jsonl_roundtrip(tmp_path):
     (back,) = list(read_jsonl(p))
     assert back == s
     assert back.n_lines() == 2
+
+
+def test_read_jsonl_reads_gzip(tmp_path):
+    import gzip
+
+    from slopdet.schema import read_jsonl, write_jsonl
+
+    rows = [Sample(id="a", code="x = 1\n", spans=[Span(1, 1, "dead-code")])]
+    write_jsonl(tmp_path / "s.jsonl", rows)
+    (tmp_path / "s.jsonl.gz").write_bytes(gzip.compress((tmp_path / "s.jsonl").read_bytes()))
+    assert [s.id for s in read_jsonl(tmp_path / "s.jsonl.gz")] == ["a"]

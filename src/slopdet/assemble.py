@@ -17,7 +17,7 @@ from typing import Any
 
 from slopdet.inject.splice import changed_lines
 from slopdet.labels import MECHANICAL
-from slopdet.rules import merge_spans, run_rules_many
+from slopdet.rules import merge_spans, run_rules_parallel
 from slopdet.schema import Sample, Span
 
 RULE_LABELS = frozenset(MECHANICAL) - {"hallucinated-import"}
@@ -76,7 +76,7 @@ def assemble(
         spans = [sp for sp in s.spans if sp.label not in RULE_LABELS]
         rows.append(Sample(s.id, s.code, spans, s.split, s.origin, s.meta))
         stats[f"{s.origin}_samples"] += 1
-    rule_spans = run_rules_many([r.code for r in rows])
+    rule_spans = run_rules_parallel([r.code for r in rows])
     out = []
     for r, found in zip(rows, rule_spans, strict=True):
         mech = [sp for sp in found if sp.label in RULE_LABELS]

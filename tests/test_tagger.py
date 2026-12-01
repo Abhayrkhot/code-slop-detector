@@ -4,7 +4,7 @@ torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
 from slopdet.schema import Sample, Span  # noqa: E402
-from slopdet.tagger.data import LABELS, collate, encode  # noqa: E402
+from slopdet.tagger.data import LABELS, collate, encode, encode_many, injected_lines  # noqa: E402
 from slopdet.tagger.model import LineTagger  # noqa: E402
 from slopdet.tagger.train import (  # noqa: E402
     TrainConfig,
@@ -49,7 +49,7 @@ def sample(i=0, noisy=True):
 
 def test_encode_aligns_lines(tokenizer):
     (w,) = encode(sample(), tokenizer, max_len=256)
-    assert w.lines == [1, 2, 4, 5]  # blank line 3 has no tokens
+    assert w.lines.tolist() == [1, 2, 4, 5]  # blank line 3 has no tokens
     assert w.line_ids[0] == -1
     assert w.line_ids[-1] == -1
     assert max(w.line_ids) == 3
@@ -61,7 +61,7 @@ def test_encode_splits_long_files_on_line_boundaries(tokenizer):
     code = "".join(f"value_{i} = compute_something({i})\n" for i in range(200))
     ws = encode(Sample(id="x", code=code), tokenizer, max_len=128)
     assert len(ws) > 1
-    assert [ln for w in ws for ln in w.lines] == list(range(1, 201))
+    assert [ln for w in ws for ln in w.lines.tolist()] == list(range(1, 201))
     assert all(len(w.input_ids) <= 128 for w in ws)
 
 
@@ -136,3 +136,32 @@ def test_uncertain_spans_are_masked_not_negative(tokenizer):
     assert [row[k] for row in w.labels] == [0.0, 0.0, 0.0, 0.0]
     assert [row[k] for row in w.weights] == [1.0, 1.0, 0.0, 0.0]  # lines 4-5 masked
     assert all(row[j] == 1.0 for row in w.weights)
+
+
+def test_encode_many_matches_encode(tokenizer):
+    code = "".join(f"value_{i} = compute_something({i})\n" for i in range(200))
+    samples = [sample(i, noisy=i % 2 == 0) for i in range(5)] + [Sample(id="long", code=code)]
+    one = [w for s in samples for w in encode(s, tokenizer, 128)]
+    many = list(encode_many(samples, tokenizer, 128, batch=4))
+    assert len(one) == len(many)
+    for a, b in zip(one, many, strict=True):
+        assert a.sample_id == b.sample_id
+        assert a.input_ids.tolist() == b.input_ids.tolist()
+        assert a.line_ids.tolist() == b.line_ids.tolist()
+        assert a.labels.tolist() == b.labels.tolist()
+
+
+def test_injected_samples_keep_only_windows_with_the_injection(tokenizer):
+    code = "".join(f"value_{i} = compute_something({i})\n" for i in range(200))
+    spans = [
+        Span(150, 151, "verbose-logic", source="inject"),
+        Span(10, 10, "log-noise", 0.67, "judge"),
+    ]
+    inj = Sample(id="i", code=code, spans=spans, origin="injected")
+    assert injected_lines(inj) == {150, 151}
+    assert injected_lines(Sample(id="h", code=code, spans=spans, origin="human")) is None
+    every = list(encode_many([inj], tokenizer, 128))
+    kept = list(encode_many([inj], tokenizer, 128, keep=injected_lines))
+    assert len(every) > 1
+    assert len(kept) == 1
+    assert 150 in kept[0].lines.tolist()

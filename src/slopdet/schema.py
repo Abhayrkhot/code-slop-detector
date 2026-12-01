@@ -5,6 +5,7 @@ A span covers 1-based inclusive line numbers of `Sample.code` (the canonical, fo
 
 from __future__ import annotations
 
+import gzip
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -88,7 +89,8 @@ class Sample:
 
 
 def read_jsonl(path: str | Path) -> Iterator[Sample]:
-    with open(path, "rb") as f:
+    """Samples from a JSONL file, gzipped when the name ends in .gz."""
+    with gzip.open(path, "rb") if str(path).endswith(".gz") else open(path, "rb") as f:
         for line in f:
             if line.strip():
                 yield Sample.from_json(orjson.loads(line))

@@ -65,7 +65,7 @@ def loss_fn(
     file_target: torch.Tensor,
     pos_weight: torch.Tensor,
     file_coef: float = 0.2,
-) -> tuple[torch.Tensor, dict[str, float]]:
+) -> tuple[torch.Tensor, dict[str, torch.Tensor]]:
     n = line_logits.shape[1]
     labels, weights = labels[:, :n], weights[:, :n]
     per = nn.functional.binary_cross_entropy_with_logits(
@@ -74,4 +74,5 @@ def loss_fn(
     line_loss = (per * weights).sum() / weights.sum().clamp(min=1.0)
     file_loss = nn.functional.binary_cross_entropy_with_logits(file_logit.float(), file_target)
     total = line_loss + file_coef * file_loss
-    return total, {"line_loss": float(line_loss.detach()), "file_loss": float(file_loss.detach())}
+    # Detached tensors, not floats: converting every step would sync the GPU every step.
+    return total, {"line_loss": line_loss.detach(), "file_loss": file_loss.detach()}

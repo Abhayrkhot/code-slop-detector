@@ -43,3 +43,20 @@ def test_confidence_becomes_score():
         5,
     )
     assert [round(s.score, 2) for s in spans] == [1.0, 0.33, 0.67]
+
+
+def test_parse_is_fast_on_long_text_with_stray_braces():
+    import time
+
+    text = (
+        "analysis "
+        + "[ {a} } {b} " * 3000
+        + 'assistantfinal[{"start": 1, "end": 1, "label": "log-noise"}]'
+    )
+    t0 = time.time()
+    spans = parse_spans(text, 5)
+    assert time.time() - t0 < 1.0
+    assert [(s.start, s.label) for s in spans] == [(1, "log-noise")]
+    t0 = time.time()
+    assert parse_spans("[ {x} } " * 3000, 5) is None
+    assert time.time() - t0 < 1.0

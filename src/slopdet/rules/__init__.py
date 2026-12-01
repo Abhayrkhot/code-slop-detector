@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 from collections import defaultdict
+from concurrent.futures import ProcessPoolExecutor
 
 from slopdet.rules.ast_rules import ast_spans
 from slopdet.rules.comments import comment_spans
@@ -44,3 +46,16 @@ def run_rules_many(codes: list[str], batch: int = 500) -> list[list[Span]]:
 
 def run_rules(code: str) -> list[Span]:
     return run_rules_many([code])[0]
+
+
+def run_rules_parallel(codes: list[str], workers: int = 0, batch: int = 500) -> list[list[Span]]:
+    """`run_rules_many` across processes; workers defaults to $SLOP_WORKERS or the CPU count."""
+    workers = workers or int(os.environ.get("SLOP_WORKERS", os.cpu_count() or 1))
+    if workers <= 1 or len(codes) <= batch:
+        return run_rules_many(codes, batch)
+    chunks = [codes[i : i + batch] for i in range(0, len(codes), batch)]
+    results: list[list[Span]] = []
+    with ProcessPoolExecutor(workers) as ex:
+        for r in ex.map(run_rules_many, chunks):
+            results.extend(r)
+    return results

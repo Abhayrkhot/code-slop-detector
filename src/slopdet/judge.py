@@ -65,7 +65,9 @@ def build_messages(code: str) -> list[dict[str, str]]:
 
 
 _FINAL = re.compile(r"(?:assistantfinal|<\|channel\|>final<\|message\|>)", re.IGNORECASE)
-_ARRAY = re.compile(r"\[[^\[\]]*(?:\{[^{}]*\}[^\[\]]*)*\]", re.DOTALL)
+# An array of flat objects. Text between objects may not hold braces: if it could, the two
+# alternatives would overlap and long answers with stray braces would backtrack exponentially.
+_ARRAY = re.compile(r"\[[^\[\]{}]*(?:\{[^{}]*\}[^\[\]{}]*)*\]", re.DOTALL)
 
 
 def parse_spans(text: str, n_lines: int, source: str = "judge") -> list[Span] | None:

@@ -1,0 +1,160 @@
+{
+  "files_both_judged": 1000,
+  "files_found": 1000,
+  "min_confidence_3": {
+    "files_parsed_by_both": 981,
+    "all": {
+      "files": 981,
+      "span_macro_f1_all_labels": 0.2156,
+      "span_macro_f1_judgment": 0.1975,
+      "span_macro_f1_judgment_ci95": [
+        0.1757,
+        0.2177
+      ],
+      "line_macro_f1_all_labels": 0.1256,
+      "per_label_span_f1": {
+        "restating-comment": 0.3185,
+        "needless-abstraction": 0.1901,
+        "defensive-redundancy": 0.0649,
+        "silent-fallback": 0.4263,
+        "hollow-test": 0.1671,
+        "reinvented-stdlib": 0.0,
+        "verbose-logic": 0.0955,
+        "log-noise": 0.3178,
+        "dead-code": 0.0895,
+        "placeholder": 0.4862
+      },
+      "main_flags_files": 0.9083,
+      "second_flags_files": 0.9613,
+      "file_flag_agreement": 0.9021
+    },
+    "human": {
+      "files": 6,
+      "span_macro_f1_all_labels": 0.0,
+      "span_macro_f1_judgment": 0.0,
+      "span_macro_f1_judgment_ci95": [
+        0.0,
+        0.0
+      ],
+      "line_macro_f1_all_labels": 0.0,
+      "per_label_span_f1": {
+        "restating-comment": 0.0,
+        "needless-abstraction": 0.0,
+        "defensive-redundancy": 0.0,
+        "silent-fallback": 0.0,
+        "hollow-test": 0.0,
+        "reinvented-stdlib": 0.0,
+        "verbose-logic": 0.0,
+        "log-noise": 0.0,
+        "dead-code": 0.0,
+        "placeholder": 0.0
+      },
+      "main_flags_files": 0.3333,
+      "second_flags_files": 0.5,
+      "file_flag_agreement": 0.8333
+    },
+    "generated": {
+      "files": 975,
+      "span_macro_f1_all_labels": 0.2157,
+      "span_macro_f1_judgment": 0.1977,
+      "span_macro_f1_judgment_ci95": [
+        0.1789,
+        0.2217
+      ],
+      "line_macro_f1_all_labels": 0.1257,
+      "per_label_span_f1": {
+        "restating-comment": 0.3187,
+        "needless-abstraction": 0.1903,
+        "defensive-redundancy": 0.0649,
+        "silent-fallback": 0.4263,
+        "hollow-test": 0.1671,
+        "reinvented-stdlib": 0.0,
+        "verbose-logic": 0.0962,
+        "log-noise": 0.3178,
+        "dead-code": 0.0895,
+        "placeholder": 0.4862
+      },
+      "main_flags_files": 0.9118,
+      "second_flags_files": 0.9641,
+      "file_flag_agreement": 0.9026
+    }
+  },
+  "min_confidence_2": {
+    "files_parsed_by_both": 981,
+    "all": {
+      "files": 981,
+      "span_macro_f1_all_labels": 0.237,
+      "span_macro_f1_judgment": 0.2262,
+      "span_macro_f1_judgment_ci95": [
+        0.2045,
+        0.244
+      ],
+      "line_macro_f1_all_labels": 0.1367,
+      "per_label_span_f1": {
+        "restating-comment": 0.3157,
+        "needless-abstraction": 0.2503,
+        "defensive-redundancy": 0.0787,
+        "silent-fallback": 0.4618,
+        "hollow-test": 0.1755,
+        "reinvented-stdlib": 0.0,
+        "verbose-logic": 0.1503,
+        "log-noise": 0.3776,
+        "dead-code": 0.0927,
+        "placeholder": 0.4679
+      },
+      "main_flags_files": 0.9409,
+      "second_flags_files": 0.9613,
+      "file_flag_agreement": 0.9307
+    },
+    "human": {
+      "files": 6,
+      "span_macro_f1_all_labels": 0.0,
+      "span_macro_f1_judgment": 0.0,
+      "span_macro_f1_judgment_ci95": [
+        0.0,
+        0.0
+      ],
+      "line_macro_f1_all_labels": 0.0,
+      "per_label_span_f1": {
+        "restating-comment": 0.0,
+        "needless-abstraction": 0.0,
+        "defensive-redundancy": 0.0,
+        "silent-fallback": 0.0,
+        "hollow-test": 0.0,
+        "reinvented-stdlib": 0.0,
+        "verbose-logic": 0.0,
+        "log-noise": 0.0,
+        "dead-code": 0.0,
+        "placeholder": 0.0
+      },
+      "main_flags_files": 0.3333,
+      "second_flags_files": 0.5,
+      "file_flag_agreement": 0.8333
+    },
+    "generated": {
+      "files": 975,
+      "span_macro_f1_all_labels": 0.2372,
+      "span_macro_f1_judgment": 0.2264,
+      "span_macro_f1_judgment_ci95": [
+        0.2065,
+        0.2501
+      ],
+      "line_macro_f1_all_labels": 0.1367,
+      "per_label_span_f1": {
+        "restating-comment": 0.3159,
+        "needless-abstraction": 0.2506,
+        "defensive-redundancy": 0.0787,
+        "silent-fallback": 0.4618,
+        "hollow-test": 0.1755,
+        "reinvented-stdlib": 0.0,
+        "verbose-logic": 0.151,
+        "log-noise": 0.3776,
+        "dead-code": 0.0927,
+        "placeholder": 0.4679
+      },
+      "main_flags_files": 0.9446,
+      "second_flags_files": 0.9641,
+      "file_flag_agreement": 0.9313
+    }
+  }
+}

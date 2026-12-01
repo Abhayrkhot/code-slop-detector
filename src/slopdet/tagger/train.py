@@ -6,17 +6,18 @@ import json
 import math
 import random
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import torch
 
 from slopdet.labels import JUDGMENT
 from slopdet.metrics import evaluate
 from slopdet.schema import Sample, Span, read_jsonl
-from slopdet.tagger.data import LABELS, Window, collate, encode
+from slopdet.tagger.data import LABELS, Window, collate, encode_many, injected_lines
 from slopdet.tagger.model import LineTagger, loss_fn
 
 JUDGMENT_IDX = [LABELS.index(lab) for lab in JUDGMENT]
@@ -43,6 +44,8 @@ class TrainConfig:
     bf16: bool = True
     max_train_samples: int = 0
     max_val_samples: int = 0
+    crop_injected: bool = True  # keep only the windows of injected samples that hold the injection
+    time_limit_h: float = 0.0  # stop training early (then evaluate and save) after this many hours
 
 
 def batches(
@@ -69,16 +72,13 @@ def batches(
 
 
 def pos_weights(windows: list[Window], cap: float) -> torch.Tensor:
-    pos = torch.zeros(len(LABELS))
-    tot = torch.zeros(len(LABELS))
+    pos = np.zeros(len(LABELS), dtype=np.int64)
+    tot = np.zeros(len(LABELS), dtype=np.int64)
     for w in windows:
-        if w.labels:
-            lab = torch.tensor(w.labels)
-            wt = torch.tensor(w.weights)
-            pos += (lab * wt).sum(0)
-            tot += wt.sum(0)
-    neg = tot - pos
-    return (neg / pos.clamp(min=1.0)).clamp(min=1.0, max=cap)
+        pos += (w.labels & w.weights).sum(0, dtype=np.int64)
+        tot += w.weights.sum(0, dtype=np.int64)
+    p, t = torch.from_numpy(pos).float(), torch.from_numpy(tot).float()
+    return ((t - p) / p.clamp(min=1.0)).clamp(min=1.0, max=cap)
 
 
 def _device() -> torch.device:
@@ -103,7 +103,7 @@ def line_probs(
     """sample id -> {line number -> per-label probability}."""
     device = next(model.parameters()).device
     model.eval()
-    windows = [w for s in samples for w in encode(s, tokenizer, max_len)]
+    windows = list(encode_many(samples, tokenizer, max_len))
     out: dict[str, dict[int, list[float]]] = {s.id: {} for s in samples}
     for batch in batches(windows, batch_tokens, None):
         b = collate(batch, tokenizer.pad_token_id)
@@ -116,7 +116,7 @@ def line_probs(
             )
         probs = torch.sigmoid(logits.float()).cpu()
         for i, w in enumerate(batch):
-            for k, ln in enumerate(w.lines):
+            for k, ln in enumerate(w.lines.tolist()):
                 out[w.sample_id][ln] = probs[i, k].tolist()
     return out
 
@@ -211,11 +211,24 @@ def _schedule(step: int, total: int, warmup: int) -> float:
     return max(0.0, 0.5 * (1 + math.cos(math.pi * progress)))
 
 
+def _iter(paths: Sequence[str]) -> Iterator[Sample]:
+    for p in paths:
+        yield from read_jsonl(p)
+
+
 def _read(paths: Sequence[str], limit: int, rng: random.Random) -> list[Sample]:
-    samples = [s for p in paths for s in read_jsonl(p)]
-    if limit and len(samples) > limit:
-        samples = rng.sample(samples, limit)
-    return samples
+    """All samples, or a uniform sample of `limit` of them (reservoir, so memory stays small)."""
+    if not limit:
+        return list(_iter(paths))
+    keep: list[Sample] = []
+    for i, s in enumerate(_iter(paths)):
+        if i < limit:
+            keep.append(s)
+        else:
+            j = rng.randrange(i + 1)
+            if j < limit:
+                keep[j] = s
+    return keep
 
 
 def train(
@@ -237,9 +250,22 @@ def train(
         model = LineTagger.from_pretrained(cfg.model, len(LABELS))
     model.to(device)
 
-    train_samples = _read(cfg.train, cfg.max_train_samples, rng)
+    source = _read(cfg.train, cfg.max_train_samples, rng) if cfg.max_train_samples else None
     val_samples = _read([cfg.val], cfg.max_val_samples, rng) if cfg.val else []
-    windows = [w for s in train_samples for w in encode(s, tokenizer, cfg.max_len)]
+    n_train = 0
+
+    def counted(samples: Iterator[Sample] | list[Sample]) -> Iterator[Sample]:
+        nonlocal n_train
+        for s in samples:
+            n_train += 1
+            yield s
+
+    keep = injected_lines if cfg.crop_injected else None
+    windows = list(
+        encode_many(counted(source or _iter(cfg.train)), tokenizer, cfg.max_len, keep=keep)
+    )
+    n_tokens = sum(len(w.input_ids) for w in windows)
+    print(f"train: {n_train} samples, {len(windows)} windows, {n_tokens} tokens", flush=True)
     pw = pos_weights(windows, cfg.pos_weight_cap).to(device)
     head_params = [p for n, p in model.named_parameters() if not n.startswith("encoder.")]
     enc_params = [p for n, p in model.named_parameters() if n.startswith("encoder.")]
@@ -258,12 +284,18 @@ def train(
     history: list[dict[str, Any]] = []
     best: dict[str, Any] = {"span_macro_f1": -1.0}
     t0 = time.time()
+    seen_tokens = 0
+    stopped_early = False
     metrics_log = open(out / "metrics.jsonl", "a")  # noqa: SIM115 - kept open for the run
     try:
         for epoch in range(cfg.epochs):
             model.train()
             for batch in batches(windows, cfg.batch_tokens, rng):
+                if cfg.time_limit_h and time.time() - t0 > cfg.time_limit_h * 3600:
+                    stopped_early = True
+                    break
                 b = collate(batch, tokenizer.pad_token_id)
+                seen_tokens += sum(len(w.input_ids) for w in batch)
                 file_target = (b["labels"][:, :, JUDGMENT_IDX].amax(dim=(1, 2)) > 0).float()
                 for g, lr in zip(opt.param_groups, base_lrs, strict=True):
                     g["lr"] = lr * _schedule(step, total, warmup)
@@ -289,12 +321,15 @@ def train(
                 opt.step()
                 step += 1
                 if step % 50 == 0 or step == total:
+                    elapsed = time.time() - t0
                     log_row = {
                         "step": step,
+                        "of": total,
                         "epoch": epoch,
                         "loss": float(loss.detach()),
-                        **parts,
-                        "elapsed_s": round(time.time() - t0, 1),
+                        **{k: float(v) for k, v in parts.items()},
+                        "elapsed_s": round(elapsed, 1),
+                        "tokens_per_s": round(seen_tokens / max(elapsed, 1e-9)),
                     }
                     metrics_log.write(json.dumps(log_row) + "\n")
                     metrics_log.flush()
@@ -321,12 +356,17 @@ def train(
                     save(model, cfg, t, out / "best.pt")
             else:
                 save(model, cfg, 0.5, out / "best.pt")
+            if stopped_early:
+                break
     finally:
         metrics_log.close()
     summary = {
         "steps": step,
-        "train_samples": len(train_samples),
+        "of": total,
+        "stopped_early": stopped_early,
+        "train_samples": n_train,
         "train_windows": len(windows),
+        "train_tokens": n_tokens,
         "best": best,
         "history": history,
         "pos_weight": [round(x, 3) for x in pw.tolist()],

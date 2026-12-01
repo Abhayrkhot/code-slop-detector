@@ -1,5 +1,5 @@
 {
-  "train": ["$SLOP_ROOT/train/train.jsonl"],
+  "train": ["$SLOP_ROOT/train/train.jsonl.gz"],
   "val": "$SLOP_ROOT/train/val_certain.jsonl",
   "out_dir": "$SLOP_ROOT/runs/m6_main",
   "model": "answerdotai/ModernBERT-base",
@@ -14,5 +14,7 @@
   "pos_weight_cap": 20.0,
   "seed": 0,
   "bf16": true,
-  "max_val_samples": 3000
+  "max_val_samples": 3000,
+  "crop_injected": true,
+  "time_limit_h": 7.0
 }
