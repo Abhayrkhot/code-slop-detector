@@ -176,3 +176,25 @@ def test_forward_under_bf16_autocast(tokenizer):
         )
     assert torch.isfinite(logits.float()).all()
     assert torch.isfinite(file_logit.float()).all()
+
+
+def test_origin_filter_applies_to_training_reads(tmp_path):
+    import random
+
+    from slopdet.schema import write_jsonl
+    from slopdet.tagger.train import _iter, _read
+
+    rows = [
+        Sample(id=f"{o}{i}", code="x = 1\n", origin=o)
+        for i in range(3)
+        for o in ("human", "injected", "generated")
+    ]
+    path = tmp_path / "train.jsonl"
+    write_jsonl(path, rows)
+    assert len(list(_iter([str(path)]))) == 9
+    real = list(_iter([str(path)], ("human", "generated")))
+    assert {s.origin for s in real} == {"human", "generated"}
+    assert len(real) == 6
+    picked = _read([str(path)], 2, random.Random(0), ("injected",))
+    assert len(picked) == 2
+    assert all(s.origin == "injected" for s in picked)

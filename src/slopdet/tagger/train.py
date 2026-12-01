@@ -57,6 +57,7 @@ class TrainConfig:
     max_val_samples: int = 0
     crop_injected: bool = True  # keep only the windows of injected samples that hold the injection
     time_limit_h: float = 0.0  # stop training early (then evaluate and save) after this many hours
+    origins: list[str] = field(default_factory=list)  # train only on these origins; empty = all
 
 
 def batches(
@@ -222,17 +223,21 @@ def _schedule(step: int, total: int, warmup: int) -> float:
     return max(0.0, 0.5 * (1 + math.cos(math.pi * progress)))
 
 
-def _iter(paths: Sequence[str]) -> Iterator[Sample]:
+def _iter(paths: Sequence[str], origins: Sequence[str] = ()) -> Iterator[Sample]:
     for p in paths:
-        yield from read_jsonl(p)
+        for s in read_jsonl(p):
+            if not origins or s.origin in origins:
+                yield s
 
 
-def _read(paths: Sequence[str], limit: int, rng: random.Random) -> list[Sample]:
+def _read(
+    paths: Sequence[str], limit: int, rng: random.Random, origins: Sequence[str] = ()
+) -> list[Sample]:
     """All samples, or a uniform sample of `limit` of them (reservoir, so memory stays small)."""
     if not limit:
-        return list(_iter(paths))
+        return list(_iter(paths, origins))
     keep: list[Sample] = []
-    for i, s in enumerate(_iter(paths)):
+    for i, s in enumerate(_iter(paths, origins)):
         if i < limit:
             keep.append(s)
         else:
@@ -261,7 +266,9 @@ def train(
         model = LineTagger.from_pretrained(cfg.model, len(LABELS))
     model.to(device)
 
-    source = _read(cfg.train, cfg.max_train_samples, rng) if cfg.max_train_samples else None
+    source = (
+        _read(cfg.train, cfg.max_train_samples, rng, cfg.origins) if cfg.max_train_samples else None
+    )
     val_samples = _read([cfg.val], cfg.max_val_samples, rng) if cfg.val else []
     n_train = 0
 
@@ -273,7 +280,9 @@ def train(
 
     keep = injected_lines if cfg.crop_injected else None
     windows = list(
-        encode_many(counted(source or _iter(cfg.train)), tokenizer, cfg.max_len, keep=keep)
+        encode_many(
+            counted(source or _iter(cfg.train, cfg.origins)), tokenizer, cfg.max_len, keep=keep
+        )
     )
     n_tokens = sum(len(w.input_ids) for w in windows)
     print(f"train: {n_train} samples, {len(windows)} windows, {n_tokens} tokens", flush=True)
