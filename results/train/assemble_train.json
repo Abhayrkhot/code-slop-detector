@@ -1,0 +1,9 @@
+{
+  "injected_with_silver": 360200,
+  "carried_spans": 846129,
+  "injected_without_silver": 4817,
+  "generated_samples": 20166,
+  "human_samples": 106592,
+  "rule_spans": 1348245,
+  "samples": 491775
+}
