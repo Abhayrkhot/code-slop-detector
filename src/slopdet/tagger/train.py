@@ -21,7 +21,18 @@ from slopdet.tagger.data import LABELS, Window, collate, encode_many, injected_l
 from slopdet.tagger.model import LineTagger, loss_fn
 
 JUDGMENT_IDX = [LABELS.index(lab) for lab in JUDGMENT]
-THRESHOLDS = [round(0.1 + 0.05 * i, 2) for i in range(17)]  # 0.10 .. 0.90
+# 0.10 .. 0.90 in steps of 0.05, then finer up to 0.995: pos_weight pushes line probabilities
+# up, so the best operating point can sit well above 0.9 (protocol amendment 2026-12-01).
+THRESHOLDS = [round(0.1 + 0.05 * i, 2) for i in range(17)] + [
+    0.92,
+    0.94,
+    0.95,
+    0.96,
+    0.97,
+    0.98,
+    0.99,
+    0.995,
+]
 
 
 @dataclass

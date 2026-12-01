@@ -111,3 +111,13 @@ Made before any model was trained. Three changes, all to training data only:
 Near-duplicate removal still keeps test, then val, then train copies, and within train keeps v1
 files before additions. Rebuilding with the new code reproduces val and test byte for byte
 (SHA-256 checked) and keeps every v1 training file unchanged.
+
+### 2026-12-01: threshold grid extended (after M6 training, before any test set was scored)
+
+The training loop chose the operating threshold from a grid of 0.10 to 0.90. On the first full
+run (configs/m6_main.json) val span macro F1 was still rising at 0.90 (0.636 at 0.85, 0.657 at
+0.90), so the grid cut the choice off and the rule "chosen on val to maximize macro span F1" was
+not met. The grid now continues 0.92, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99, 0.995, and the threshold
+for the trained checkpoint is re-chosen on the full val_certain set (`slopdet select-threshold`)
+with the model weights unchanged. Still one global threshold for all labels. Test predictions made
+at 0.90 were deleted unscored and are rerun at the new threshold.

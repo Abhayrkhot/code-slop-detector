@@ -218,6 +218,7 @@ def predict_cmd(
     samples: Path,
     out: Path,
     threshold: float = typer.Option(-1.0, help="defaults to the checkpoint's val threshold"),
+    threshold_file: Path = typer.Option(None, help="JSON from select-threshold; overrides both"),
     batch_tokens: int = 32768,
 ) -> None:
     """Tagger predictions for samples, as spans at the operating threshold."""
@@ -229,8 +230,49 @@ def predict_cmd(
     max_len = int(meta["config"]["max_len"])
     probs = line_probs(model, tok, rows, max_len, batch_tokens, bool(meta["config"]["bf16"]))
     t = meta["threshold"] if threshold < 0 else threshold
+    if threshold_file is not None:
+        t = float(json.loads(threshold_file.read_text())["threshold"])
     n = write_jsonl(out, to_predictions(rows, probs, t))
     typer.echo(f"wrote {n} predictions at threshold {t} to {out}")
+
+
+@app.command("select-threshold")
+def select_threshold_cmd(
+    ckpt: Path,
+    val: Path,
+    out: Path,
+    max_samples: int = typer.Option(0, help="0 uses every val sample"),
+    batch_tokens: int = 32768,
+) -> None:
+    """Re-choose the operating threshold on val over the full grid (no training)."""
+    from slopdet.metrics import evaluate
+    from slopdet.schema import read_jsonl
+    from slopdet.tagger.train import choose_threshold, line_probs, load, to_predictions
+
+    model, tok, meta = load(ckpt)
+    rows = list(read_jsonl(val))
+    if max_samples:
+        rows = rows[:max_samples]
+    probs = line_probs(
+        model, tok, rows, int(meta["config"]["max_len"]), batch_tokens, bool(meta["config"]["bf16"])
+    )
+    t, grid = choose_threshold(rows, probs)
+    res = evaluate(rows, to_predictions(rows, probs, t), n_boot=0)
+    report = {
+        "ckpt": str(ckpt),
+        "val": str(val),
+        "n_files": len(rows),
+        "checkpoint_threshold": meta["threshold"],
+        "threshold": t,
+        "span_macro_f1": res["span_macro_f1"],
+        "line_macro_f1": res["line_macro_f1"],
+        "file_auroc": res["file_auroc"],
+        "per_label_span_f1": {k: v["f1"] for k, v in res["span"].items()},
+        "grid": grid,
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(report, indent=2) + "\n")
+    typer.echo(json.dumps(report))
 
 
 def _rules_batch(codes: list[str]) -> list[list[dict]]:
