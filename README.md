@@ -10,8 +10,12 @@ unfamiliar code ([AICD Bench](https://arxiv.org/abs/2602.02079)); existing slop 
 rule-based. This project trains a learned model for the judgment-call patterns that rules miss,
 and measures it against a rule baseline and a large LLM reviewer.
 
-**Status:** M0 to M2 done (taxonomy and protocol, a 22.6k-file pre-Copilot human corpus, rule
-baseline B0 and the evaluation harness). Next: slop injection with an open-weight teacher (M3).
+**Status:** M0 to M4 and the main M6 run are done: taxonomy and protocol, a pre-Copilot human
+corpus, rule baseline B0, slop injected by an open-weight teacher, real AI code labeled by an
+open-weight judge, and a ModernBERT-base tagger trained on 491,775 files. On held-out injected
+slop it scores 0.70 span macro F1 against B0's 0.35, with 0.94 macro recall on the judgment
+labels; on real AI code from model families it never saw it agrees with the judge at 0.38
+(B0 0.19). Next: the M6 data-mix ablation, the human-labeled gold set (M5), then packaging.
 See [docs/plan.md](docs/plan.md) and [results/README.md](results/README.md).
 
 - [docs/taxonomy.md](docs/taxonomy.md): the labels and how spans are marked
