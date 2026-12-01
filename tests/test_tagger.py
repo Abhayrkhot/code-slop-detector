@@ -165,3 +165,14 @@ def test_injected_samples_keep_only_windows_with_the_injection(tokenizer):
     assert len(every) > 1
     assert len(kept) == 1
     assert 150 in kept[0].lines.tolist()
+
+
+def test_forward_under_bf16_autocast(tokenizer):
+    ws = encode(sample(), tokenizer, 256) + encode(sample(1, noisy=False), tokenizer, 256)
+    b = collate(ws, tokenizer.pad_token_id)
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        logits, file_logit, _valid = tiny_model()(
+            b["input_ids"], b["attention_mask"], b["line_ids"], b["n_lines"]
+        )
+    assert torch.isfinite(logits.float()).all()
+    assert torch.isfinite(file_logit.float()).all()

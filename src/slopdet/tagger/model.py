@@ -51,9 +51,12 @@ class LineTagger(nn.Module):
         lines = sums / counts.unsqueeze(-1)
         line_valid = torch.arange(n, device=hs.device)[None, :] < n_lines[:, None]
         line_logits = self.line_head(self.dropout(lines))
-        attn = self.file_attn(lines).squeeze(-1).masked_fill(~line_valid, torch.finfo(hs.dtype).min)
+        # Under autocast the linear layer returns bf16 while hs may be fp32: mask and softmax in
+        # fp32 so the fill value fits the tensor it is written into.
+        attn = self.file_attn(lines).squeeze(-1).float()
+        attn = attn.masked_fill(~line_valid, torch.finfo(attn.dtype).min)
         weights = torch.softmax(attn, dim=-1).unsqueeze(-1)
-        file_logit = self.file_head((weights * lines).sum(1)).squeeze(-1)
+        file_logit = self.file_head((weights * lines.float()).sum(1)).squeeze(-1)
         return line_logits, file_logit, line_valid
 
 
