@@ -160,3 +160,34 @@ best but finds injected slop little better than the rules (judgment macro recall
 more than the judge does (57.9%). The mix is the only run that does well on both: it gives up
 0.07 on T-syn to injected-only, and on real code its intervals overlap real-only's. Val, which
 holds both kinds of labels, also picks the mix, so the main run stays the model.
+
+## Serving (`serve/check.json`)
+
+`slopdet serve` runs the M6 checkpoint (`slopdet export`, threshold 0.94) on CPU in fp32 on the
+build box: Intel i7-12700H, AVX2 without AVX-512 or AMX, docker `--cpus 8`, 6 torch threads.
+`scripts/serve_check.py` measures it through the HTTP API.
+
+**Same predictions as the offline run.** On 300 random T-syn files (46,739 lines), 286 files get
+exactly the spans of the GPU (bf16) test predictions, 1,603 of about 1,615 spans are shared, and
+span macro F1 is 0.676 served against 0.677 offline on those files. The rest are probabilities
+near the threshold that land on the other side under a different precision.
+
+**Latency per request** (15 held-out human files per row, timed at the client, ruff
+canonicalization and HTTP included):
+
+| File length | Median lines | Whole file, median (max) | 3 changed lines, median (max) |
+|---|---|---|---|
+| 1-100 | 68 | 0.52 s (0.77) | 0.48 s (0.87) |
+| 101-200 | 140 | 1.81 s (2.64) | 0.99 s (1.15) |
+| 201-300 | 232 | 2.76 s (3.85) | 0.86 s (1.22) |
+| 301+ | 340 | 3.81 s (5.86) | 1.02 s (1.23) |
+
+The pre-commit hook sends the changed lines, and the service then runs only the token windows
+(up to 1,024 tokens) that hold them, so an edit costs about one window whatever the file length.
+The model's forward pass is nearly all of the time (about 1,100 tokens/s; ruff and tokenization
+take under 10 ms). Twelve threads were slower than six on this CPU, and int8 dynamic quantization
+gave only 1.2 to 1.8x while changing predictions, so neither is used. Scanning whole repositories
+runs at about 84 lines/s on this CPU, so bulk scans (M9) belong on a GPU.
+
+A full commit through the installed hook (one 20-line file) took 0.22 s; from a Mac over
+Tailscale with the system Python 3.9, 0.46 s.
