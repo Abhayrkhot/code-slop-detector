@@ -1,0 +1,8 @@
+# Only what the service image needs; data/, runs/ and models/ on the box are many GB.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src/
+**/__pycache__

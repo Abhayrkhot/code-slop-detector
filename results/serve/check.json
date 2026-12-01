@@ -1,0 +1,70 @@
+{
+  "service": {
+    "ok": true,
+    "model": "m6_main",
+    "threshold": 0.94,
+    "labels": [
+      "restating-comment",
+      "needless-abstraction",
+      "defensive-redundancy",
+      "silent-fallback",
+      "hollow-test",
+      "reinvented-stdlib",
+      "verbose-logic",
+      "log-noise",
+      "dead-code",
+      "placeholder"
+    ]
+  },
+  "agreement": {
+    "files": 300,
+    "lines": 46739,
+    "files_identical": 286,
+    "files_identical_share": 0.9533,
+    "spans_served": 1618,
+    "spans_offline": 1613,
+    "spans_in_both": 1603,
+    "span_macro_f1_served": 0.6757,
+    "span_macro_f1_offline": 0.6768,
+    "seconds": 556.0,
+    "lines_per_s": 84
+  },
+  "latency_single_file": [
+    {
+      "lines": "1-100",
+      "files": 15,
+      "median_lines": 68,
+      "whole_file_median_ms": 515,
+      "whole_file_max_ms": 774,
+      "three_changed_lines_median_ms": 484,
+      "three_changed_lines_max_ms": 872
+    },
+    {
+      "lines": "101-200",
+      "files": 15,
+      "median_lines": 140,
+      "whole_file_median_ms": 1805,
+      "whole_file_max_ms": 2639,
+      "three_changed_lines_median_ms": 993,
+      "three_changed_lines_max_ms": 1153
+    },
+    {
+      "lines": "201-300",
+      "files": 15,
+      "median_lines": 232,
+      "whole_file_median_ms": 2762,
+      "whole_file_max_ms": 3849,
+      "three_changed_lines_median_ms": 863,
+      "three_changed_lines_max_ms": 1216
+    },
+    {
+      "lines": "301-1000",
+      "files": 15,
+      "median_lines": 340,
+      "whole_file_median_ms": 3809,
+      "whole_file_max_ms": 5856,
+      "three_changed_lines_median_ms": 1019,
+      "three_changed_lines_max_ms": 1230
+    }
+  ]
+}

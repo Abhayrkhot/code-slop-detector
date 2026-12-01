@@ -368,6 +368,49 @@ def check_cmd(paths: list[Path]) -> None:
     raise typer.Exit(1 if found else 0)
 
 
+@app.command("export")
+def export_cmd(
+    ckpt: Path,
+    out_dir: Path,
+    threshold_file: Path = typer.Option(None, help="JSON from select-threshold"),
+) -> None:
+    """Write a self-contained serving directory (weights, threshold, tokenizer) for `serve`."""
+    from slopdet.serve import export
+
+    t = (
+        None
+        if threshold_file is None
+        else float(json.loads(threshold_file.read_text())["threshold"])
+    )
+    out = export(ckpt, out_dir, t)
+    typer.echo(f"exported {ckpt} to {out}")
+
+
+@app.command("serve")
+def serve_cmd(
+    model_dir: Path,
+    host: list[str] = typer.Option(["127.0.0.1"], help="address to listen on; repeatable"),
+    port: int = 8765,
+    threads: int = typer.Option(0, help="torch CPU threads; 0 keeps torch's default"),
+) -> None:
+    """Serve the tagger over HTTP for `slopdet scan` and the pre-commit hook."""
+    from slopdet.serve import Scanner, serve
+
+    scanner = Scanner(model_dir, threads=threads)
+    serve(scanner, host, port)
+
+
+@app.command("scan")
+def scan_cmd(
+    paths: list[str],
+    url: str = typer.Option("", help="service address; default slopdet.url or 127.0.0.1:8765"),
+) -> None:
+    """Scan Python files or directories with the tagger, through the slopdet service."""
+    from slopdet.client import scan_paths
+
+    raise typer.Exit(scan_paths(paths, url or None))
+
+
 @app.command("show")
 def show_cmd(
     samples: Path,

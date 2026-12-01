@@ -9,3 +9,4 @@ __pycache__/
 !/data/repos.lock.jsonl
 !/data/README.md
 /runs/
+/models/

@@ -6,7 +6,7 @@ import json
 import math
 import random
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -111,11 +111,13 @@ def line_probs(
     max_len: int,
     batch_tokens: int,
     bf16: bool = True,
+    keep: Callable[[Sample], set[int] | None] | None = None,
 ) -> dict[str, dict[int, list[float]]]:
-    """sample id -> {line number -> per-label probability}."""
+    """sample id -> {line number -> per-label probability}. With `keep`, only windows touching
+    the lines it returns for a sample are run (windows are packed the same way either way)."""
     device = next(model.parameters()).device
     model.eval()
-    windows = list(encode_many(samples, tokenizer, max_len))
+    windows = list(encode_many(samples, tokenizer, max_len, keep=keep))
     out: dict[str, dict[int, list[float]]] = {s.id: {} for s in samples}
     for batch in batches(windows, batch_tokens, None):
         b = collate(batch, tokenizer.pad_token_id)
