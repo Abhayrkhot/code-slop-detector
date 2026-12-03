@@ -16,6 +16,8 @@ corpus_app = typer.Typer(no_args_is_help=True, help="Build the human corpus.")
 app.add_typer(corpus_app, name="corpus")
 inject_app = typer.Typer(no_args_is_help=True, help="Inject slop with a teacher model (M3).")
 app.add_typer(inject_app, name="inject")
+gold_app = typer.Typer(no_args_is_help=True, help="The human-labeled gold set (M5).")
+app.add_typer(gold_app, name="gold")
 
 
 @corpus_app.command("fetch")
@@ -409,6 +411,59 @@ def scan_cmd(
     from slopdet.client import scan_paths
 
     raise typer.Exit(scan_paths(paths, url or None))
+
+
+@gold_app.command("sample")
+def gold_sample(
+    ai: Path = Path("data/real/judged/generated_test.jsonl"),
+    human: Path = Path("data/real/judged/human_test.jsonl"),
+    out: Path = Path("data/gold"),
+    per_stratum: int = 500,
+) -> None:
+    """Make the ordered gold list once (seeded, interleaved across the three strata)."""
+    from slopdet.gold import make_list, write_list
+    from slopdet.schema import read_jsonl
+
+    rows, code = make_list(read_jsonl(ai), read_jsonl(human), per_stratum)
+    write_list(rows, code, out)
+    typer.echo(f"wrote {len(rows)} files to {out}/gold_list.jsonl and gold_code.jsonl")
+
+
+@gold_app.command("status")
+def gold_status(gold_dir: Path = typer.Argument(Path("data/gold"))) -> None:
+    """Progress per annotator: files done and skipped by stratum, and time per file."""
+    import statistics
+
+    from slopdet.gold import _load, read_labels
+
+    rows = {r["id"]: r for r in _load(gold_dir / "gold_list.jsonl")}
+    for path in sorted((gold_dir / "labels").glob("*.jsonl")):
+        recs = read_labels(path)
+        done = [r for r in recs.values() if r["status"] == "labeled"]
+        by: dict[str, int] = {}
+        for r in done:
+            st = rows[r["id"]]["stratum"]
+            by[st] = by.get(st, 0) + 1
+        secs = [r["seconds"] for r in done if r["seconds"] > 0]
+        med = statistics.median(secs) if secs else 0
+        typer.echo(
+            f"{path.stem}: {len(done)} labeled {by}, "
+            f"{sum(r['status'] == 'skipped' for r in recs.values())} skipped, "
+            f"median {med:.0f}s per file, {sum(secs) / 3600:.1f} h in all"
+        )
+
+
+@app.command("label")
+def label_cmd(
+    gold_dir: Path = typer.Argument(Path("data/gold")),
+    host: list[str] = typer.Option(["127.0.0.1"], help="address to listen on; repeatable"),
+    port: int = 8766,
+) -> None:
+    """Serve the gold-set labeling tool."""
+    from slopdet.gold import LabelStore
+    from slopdet.label_server import serve
+
+    serve(LabelStore(gold_dir), host, port)
 
 
 @app.command("show")

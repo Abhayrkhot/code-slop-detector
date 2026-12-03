@@ -17,11 +17,13 @@ slop it scores 0.70 span macro F1 against B0's 0.35, with 0.94 macro recall on t
 labels; on real AI code from model families it never saw it agrees with the judge at 0.38
 (B0 0.19). Training on both injected and real code beats either source alone on val (data-mix
 ablation in [results/README.md](results/README.md)). It runs as a service on the build box with
-a git pre-commit hook (below). Next: the human-labeled gold set (M5).
+a git pre-commit hook (below). The human-labeled gold set (M5) has its list drawn and a
+labeling tool running, ready for annotators ([docs/labeling.md](docs/labeling.md)).
 See [docs/plan.md](docs/plan.md) and [results/README.md](results/README.md).
 
 - [docs/taxonomy.md](docs/taxonomy.md): the labels and how spans are marked
 - [docs/protocol.md](docs/protocol.md): pre-registered data splits, metrics and baselines
+- [docs/labeling.md](docs/labeling.md): how the gold set is labeled (`slopdet label`)
 
 ## Rule baseline
 

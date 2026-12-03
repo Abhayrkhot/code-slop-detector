@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slop gold labeling</title>
+<style>
+:root {
+  --bg: #fbfbfa; --panel: #ffffff; --ink: #1d1d1f; --muted: #6b6b70; --line: #e6e6e3;
+  --sel: #dbe9ff; --cursor: #3b82f6; --gutter: #f3f3f1; --warn: #b45309; --ok: #15803d;
+  --kw: #7c3aed; --str: #0f766e; --com: #8a8a8f; --dec: #b45309;
+  --c1: #E69F00; --c2: #56B4E9; --c3: #009E73; --c4: #C9B500; --c5: #0072B2; --c6: #D55E00; --c7: #CC79A7; --c8: #7a7a7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161618; --panel: #1e1e21; --ink: #e8e8ea; --muted: #9a9aa0; --line: #2e2e33;
+    --sel: #1f3a5f; --cursor: #60a5fa; --gutter: #1a1a1d; --warn: #f59e0b; --ok: #4ade80;
+    --kw: #c4b5fd; --str: #5eead4; --com: #7c7c84; --dec: #fbbf24;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { display: flex; gap: 16px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--line);
+  background: var(--panel); position: sticky; top: 0; z-index: 2; flex-wrap: wrap; }
+header h1 { font-size: 15px; margin: 0; font-weight: 600; }
+header .stat { color: var(--muted); }
+header .stat b { color: var(--ink); font-weight: 600; }
+header .grow { flex: 1; }
+.pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); }
+.pill.labeled { color: var(--ok); border-color: currentColor; }
+.pill.skipped { color: var(--warn); border-color: currentColor; }
+button { font: inherit; color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+  padding: 6px 10px; cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--cursor); color: #fff; border-color: var(--cursor); }
+kbd { font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5px; border: 1px solid var(--line);
+  border-bottom-width: 2px; border-radius: 4px; color: var(--muted); }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; height: calc(100% - 50px); }
+#code { overflow: auto; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; padding: 8px 0 40vh; }
+.ln { display: grid; grid-template-columns: 56px 28px minmax(0, 1fr); cursor: pointer; user-select: none; position: relative; }
+.ln .tags { position: absolute; right: 10px; top: 1px; display: flex; gap: 4px; pointer-events: none; }
+.ln .num { text-align: right; padding-right: 10px; color: var(--muted); background: var(--gutter); }
+.ln .marks { display: flex; gap: 2px; padding: 0 4px; background: var(--gutter); border-right: 1px solid var(--line); }
+.ln .marks i { width: 4px; display: block; }
+.ln .src { white-space: pre; padding: 0 12px; position: relative; }
+.ln.sel .src, .ln.sel .num { background: var(--sel); }
+.ln.cur .num { box-shadow: inset 3px 0 0 var(--cursor); color: var(--ink); }
+.chip { font: 11px/18px system-ui, sans-serif; padding: 0 6px; border-radius: 4px; color: #fff; box-shadow: 0 0 0 2px var(--bg); }
+.kw { color: var(--kw); } .str { color: var(--str); } .com { color: var(--com); font-style: italic; } .dec { color: var(--dec); }
+aside { border-left: 1px solid var(--line); background: var(--panel); overflow: auto; padding: 14px 16px; }
+aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+aside h2:first-child { margin-top: 0; }
+#selinfo { min-height: 20px; }
+.labels { display: grid; gap: 6px; }
+.lab { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; text-align: left; padding: 6px 8px; }
+.lab .k { width: 22px; height: 22px; border-radius: 5px; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 12px; }
+.lab .name { font-weight: 600; font-size: 13px; }
+.lab .help { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.lab .not { color: var(--muted); font-size: 12px; font-style: italic; }
+.hide-help .lab .help, .hide-help .lab .not { display: none; }
+#spans { display: grid; gap: 4px; }
+.span { display: grid; grid-template-columns: 10px 64px 1fr 24px; gap: 8px; align-items: center; font-size: 13px;
+  padding: 3px 6px; border-radius: 6px; cursor: pointer; }
+.span:hover { background: var(--gutter); }
+.span .sw { width: 10px; height: 10px; border-radius: 3px; }
+.span .x { border: 0; background: none; color: var(--muted); padding: 0; }
+.empty { color: var(--muted); font-size: 13px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.actions .primary { grid-column: span 2; }
+#banner { margin-top: 10px; font-size: 13px; color: var(--warn); min-height: 18px; }
+.keys { color: var(--muted); font-size: 12px; line-height: 1.9; }
+dialog { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); padding: 20px; width: min(420px, 92vw); }
+dialog input { font: inherit; width: 100%; padding: 8px; margin: 10px 0; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--bg); color: var(--ink); }
+@media (max-width: 860px) { main { grid-template-columns: 1fr; height: auto; } #code { padding-bottom: 24px; } aside { border-left: 0; border-top: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Slop gold labeling</h1>
+  <span class="stat">File <b id="order">-</b> of <b id="total">-</b></span>
+  <span id="status" class="pill">new</span>
+  <label class="stat">go to <input id="goto" type="number" min="1" style="width:72px;font:inherit;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)"></label>
+  <span class="grow"></span>
+  <span class="stat"><b id="done">0</b> done · <b id="skipped">0</b> skipped · <b id="hours">0m</b> labeling</span>
+  <span class="stat">as <b id="who">-</b> <button id="rename" style="padding:2px 8px">change</button></span>
+</header>
+<main>
+  <div id="code" tabindex="0"></div>
+  <aside id="side">
+    <h2>Selection</h2>
+    <div id="selinfo" class="empty">Click a line; shift-click or drag to extend. <kbd>j</kbd>/<kbd>k</kbd> move, with <kbd>shift</kbd> to extend.</div>
+    <h2>Spans in this file</h2>
+    <div id="spans"></div>
+    <div class="actions" style="margin-top:12px">
+      <button class="primary" id="save">Save and next <kbd style="color:#fff;border-color:#fff8">Enter</kbd></button>
+      <button id="skip">Skip, can't judge <kbd>s</kbd></button>
+      <button id="clear">Clear selection <kbd>Esc</kbd></button>
+      <button id="prev">Previous <kbd>b</kbd></button>
+      <button id="next">Next <kbd>n</kbd></button>
+    </div>
+    <div id="banner"></div>
+    <h2>Labels <button id="togglehelp" style="float:right;padding:0 6px;font-size:11px">hide definitions</button></h2>
+    <div class="labels" id="labels"></div>
+    <h2>Keys</h2>
+    <div class="keys">
+      <kbd>1</kbd>-<kbd>8</kbd> label the selection (again to remove) · <kbd>Backspace</kbd> undo last span ·
+      <kbd>Enter</kbd> save (no spans means no slop; press twice) · <kbd>s</kbd> skip · <kbd>b</kbd>/<kbd>n</kbd> previous/next ·
+      <kbd>g</kbd> go to file · Mark the smallest lines a reviewer would point at.
+    </div>
+  </aside>
+</main>
+<dialog id="namedlg">
+  <form method="dialog" id="nameform">
+    <b>Who is labeling?</b>
+    <div class="empty">Your name tags every label you save (a-z, 0-9, _ and -). Each person labels on their own and never sees anyone else's labels.</div>
+    <input id="namein" pattern="[a-z0-9][a-z0-9_\-]{0,31}" required autocomplete="off" placeholder="e.g. abhay">
+    <button class="primary" type="submit">Start</button>
+  </form>
+</dialog>
+<script>
+const COLORS = ["--c1","--c2","--c3","--c4","--c5","--c6","--c7","--c8"].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const KW = new Set("False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case self".split(" "));
+const $ = id => document.getElementById(id);
+let who = "";
+try { who = localStorage.getItem("slopdet.annotator") || ""; } catch (e) {}
+let meta = null, prog = null, file = null, spans = [], lines = [];
+let anchor = null, cursor = null, dragging = false, dirty = false, armed = false, leaveArmed = false;
+let shownAt = 0, spent = 0;
+
+function esc(s) { return s.replace(/[&<>]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;"})[c]); }
+
+// Small Python highlighter: comments, strings (triple-quoted across lines), keywords, decorators.
+function highlight(code) {
+  const out = []; let triple = null;
+  for (const raw of code.split("\n")) {
+    let i = 0, h = "";
+    if (triple) {
+      const end = raw.indexOf(triple);
+      if (end < 0) { out.push(`<span class="str">${esc(raw)}</span>`); continue; }
+      h += `<span class="str">${esc(raw.slice(0, end + 3))}</span>`; i = end + 3; triple = null;
+    }
+    if (!h && /^\s*@/.test(raw)) { out.push(`<span class="dec">${esc(raw)}</span>`); continue; }
+    while (i < raw.length) {
+      const c = raw[i];
+      if (c === "#") { h += `<span class="com">${esc(raw.slice(i))}</span>`; break; }
+      const m = raw.slice(i).match(/^([rRbBuUfF]{0,2})("""|'''|"|')/);
+      if (m && (m[1] === "" || !/\w/.test(raw[i - 1] || ""))) {
+        const q = m[2], start = i; i += m[0].length;
+        if (q.length === 3) {
+          const end = raw.indexOf(q, i);
+          if (end < 0) { h += `<span class="str">${esc(raw.slice(start))}</span>`; triple = q; i = raw.length; break; }
+          i = end + 3;
+        } else {
+          while (i < raw.length && raw[i] !== q) i += raw[i] === "\\" ? 2 : 1;
+          i++;
+        }
+        h += `<span class="str">${esc(raw.slice(start, i))}</span>`; continue;
+      }
+      const w = raw.slice(i).match(/^[A-Za-z_]\w*/);
+      if (w) { h += KW.has(w[0]) ? `<span class="kw">${w[0]}</span>` : w[0]; i += w[0].length; continue; }
+      h += esc(c); i++;
+    }
+    out.push(h);
+  }
+  if (out.length && code.endsWith("\n")) out.pop();
+  return out;
+}
+
+async function api(path, body) {
+  const r = await fetch(path, body ? {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)} : {});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+function sel() { return anchor === null ? null : [Math.min(anchor, cursor), Math.max(anchor, cursor)]; }
+function labelIndex(id) { return meta.labels.findIndex(l => l.id === id); }
+
+function paint() {
+  const s = sel();
+  const cover = lines.map(() => []);
+  const chips = lines.map(() => []);
+  spans.forEach(sp => {
+    for (let n = sp.start; n <= sp.end; n++) cover[n - 1].push(sp.label);
+    chips[sp.start - 1].push(sp.label);
+  });
+  document.querySelectorAll(".ln").forEach((el, idx) => {
+    const n = idx + 1;
+    el.classList.toggle("sel", !!s && n >= s[0] && n <= s[1]);
+    el.classList.toggle("cur", n === cursor);
+    el.querySelector(".marks").innerHTML = cover[idx].slice(0, 4).map(l => `<i style="background:${COLORS[labelIndex(l)]}"></i>`).join("");
+    el.querySelector(".tags").innerHTML = chips[idx].map(l => `<span class="chip" style="background:${COLORS[labelIndex(l)]}">${l}</span>`).join("");
+  });
+  $("selinfo").innerHTML = s ? `Lines <b>${s[0]}${s[1] > s[0] ? "-" + s[1] : ""}</b> selected: press <kbd>1</kbd>-<kbd>8</kbd> to label.` : $("selinfo").dataset.hint;
+  const sorted = spans.map((sp, i) => ({...sp, i})).sort((a, b) => a.start - b.start || a.end - b.end);
+  $("spans").innerHTML = sorted.length ? sorted.map(sp => `<div class="span" data-i="${sp.i}"><span class="sw" style="background:${COLORS[labelIndex(sp.label)]}"></span><span>L${sp.start}${sp.end > sp.start ? "-" + sp.end : ""}</span><span>${sp.label}</span><button class="x" data-x="${sp.i}" title="remove">✕</button></div>`).join("") : `<div class="empty">None yet. Saving with no spans records "no slop in this file".</div>`;
+}
+
+function render() {
+  const html = highlight(file.code);
+  lines = html;
+  $("code").innerHTML = html.map((h, i) => `<div class="ln" data-n="${i + 1}"><span class="num">${i + 1}</span><span class="marks"></span><span class="src">${h || " "}</span><span class="tags"></span></div>`).join("");
+  $("code").scrollTop = 0;
+  paint();
+}
+
+function header() {
+  $("order").textContent = file ? file.order.toLocaleString() : "-";
+  $("total").textContent = meta.total.toLocaleString();
+  $("done").textContent = prog.done.toLocaleString();
+  $("skipped").textContent = prog.skipped.toLocaleString();
+  const m = Math.round(prog.seconds / 60);
+  $("hours").textContent = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
+  $("who").textContent = who;
+  const st = file && file.status ? file.status : "new";
+  $("status").textContent = st; $("status").className = "pill " + st;
+}
+
+function banner(msg) { $("banner").textContent = msg || ""; }
+
+async function load(order) {
+  if (dirty && !leaveArmed) {
+    leaveArmed = true; banner("Unsaved changes: do that again to leave this file without saving."); return;
+  }
+  leaveArmed = false;
+  file = await api(`/api/file?a=${encodeURIComponent(who)}&order=${order}`);
+  spans = file.spans.map(s => ({...s}));
+  anchor = cursor = null; dirty = false; armed = false; banner("");
+  spent = 0; shownAt = document.visibilityState === "visible" ? Date.now() : 0;
+  render(); header();
+}
+
+function elapsed() { return (spent + (shownAt ? Date.now() - shownAt : 0)) / 1000; }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") shownAt = Date.now();
+  else if (shownAt) { spent += Date.now() - shownAt; shownAt = 0; }
+});
+
+function toggle(label) {
+  const s = sel();
+  if (!s) { banner("Select lines first."); return; }
+  const i = spans.findIndex(sp => sp.start === s[0] && sp.end === s[1] && sp.label === label);
+  if (i >= 0) spans.splice(i, 1); else spans.push({start: s[0], end: s[1], label});
+  dirty = true; armed = false; leaveArmed = false; banner(""); paint();
+}
+
+async function save(status) {
+  if (status === "labeled" && spans.length === 0 && !armed) {
+    armed = true; banner("No spans: press Enter again to save this file as having no slop."); return;
+  }
+  try {
+    const r = await api("/api/save", {a: who, order: file.order, spans, status, seconds: elapsed()});
+    prog = r.progress; dirty = false;
+    if (prog.next === null) { banner("Every file in the list is done. Thank you."); header(); return; }
+    await load(prog.next);  // the first file this annotator has not done yet
+  } catch (e) { banner("Not saved: " + e.message); }
+}
+
+function moveCursor(d, extend) {
+  const n = lines.length;
+  const c = Math.max(1, Math.min(n, (cursor ?? 0) + d));
+  if (!extend || anchor === null) anchor = c;
+  cursor = c; paint();
+  const el = document.querySelector(`.ln[data-n="${c}"]`);
+  if (el) el.scrollIntoView({block: "nearest"});
+}
+
+$("code").addEventListener("mousedown", e => {
+  const ln = e.target.closest(".ln"); if (!ln) return;
+  const n = +ln.dataset.n;
+  if (e.shiftKey && anchor !== null) cursor = n; else { anchor = cursor = n; }
+  dragging = true; paint(); e.preventDefault();
+});
+$("code").addEventListener("mouseover", e => {
+  if (!dragging) return;
+  const ln = e.target.closest(".ln"); if (ln) { cursor = +ln.dataset.n; paint(); }
+});
+document.addEventListener("mouseup", () => { dragging = false; });
+$("spans").addEventListener("click", e => {
+  if (e.target.dataset.x !== undefined) { spans.splice(+e.target.dataset.x, 1); dirty = true; paint(); return; }
+  const row = e.target.closest(".span"); if (!row) return;
+  const sp = spans[+row.dataset.i]; anchor = sp.start; cursor = sp.end; paint();
+  document.querySelector(`.ln[data-n="${sp.start}"]`).scrollIntoView({block: "center"});
+});
+$("save").onclick = () => save("labeled");
+$("skip").onclick = () => save("skipped");
+$("clear").onclick = () => { anchor = cursor = null; paint(); };
+$("prev").onclick = () => file.order > 1 && load(file.order - 1);
+$("next").onclick = () => file.order < meta.total && load(file.order + 1);
+$("rename").onclick = () => askName(true);
+$("togglehelp").onclick = () => {
+  const hidden = $("side").classList.toggle("hide-help");
+  $("togglehelp").textContent = hidden ? "show definitions" : "hide definitions";
+  try { localStorage.setItem("slopdet.hidehelp", hidden ? "1" : ""); } catch (e) {}
+};
+
+$("goto").addEventListener("keydown", e => {
+  if (e.key === "Enter") { const v = +$("goto").value; if (v >= 1 && v <= meta.total) { $("goto").blur(); load(v); } }
+  else if (e.key === "Escape") $("goto").blur();
+  e.stopPropagation();
+});
+
+document.addEventListener("keydown", e => {
+  if (!file || $("namedlg").open || e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "INPUT") return;
+  const k = e.key;
+  if (/^[1-8]$/.test(k)) { toggle(meta.labels[+k - 1].id); }
+  else if (k === "j" || k === "J" || k === "ArrowDown") { moveCursor(1, e.shiftKey); }
+  else if (k === "k" || k === "K" || k === "ArrowUp") { moveCursor(-1, e.shiftKey); }
+  else if (k === "Escape") { anchor = cursor = null; paint(); }
+  else if (k === "Backspace") { if (spans.length) { spans.pop(); dirty = true; paint(); } }
+  else if (k === "Enter") { save("labeled"); }
+  else if (k === "s") { save("skipped"); }
+  else if (k === "b" || k === "ArrowLeft") { $("prev").onclick(); }
+  else if (k === "n" || k === "ArrowRight") { $("next").onclick(); }
+  else if (k === "g") { $("goto").focus(); $("goto").select(); }
+  else return;
+  e.preventDefault();
+});
+window.addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+
+$("namedlg").addEventListener("cancel", e => { if (!who) e.preventDefault(); });
+
+function askName(force) {
+  return new Promise(resolve => {
+    if (who && !force) return resolve();
+    $("namein").value = who;
+    $("namedlg").showModal();
+    $("nameform").onsubmit = async () => {
+      who = $("namein").value.trim();
+      try { localStorage.setItem("slopdet.annotator", who); } catch (e) {}
+      prog = await api(`/api/progress?a=${encodeURIComponent(who)}`);
+      if (file) await load(prog.next ?? file.order);
+      resolve();
+    };
+  });
+}
+
+(async () => {
+  $("selinfo").dataset.hint = $("selinfo").innerHTML;
+  try { if (localStorage.getItem("slopdet.hidehelp")) { $("side").classList.add("hide-help"); $("togglehelp").textContent = "show definitions"; } } catch (e) {}
+  meta = await api("/api/meta");
+  $("labels").innerHTML = meta.labels.map((l, i) => `<button class="lab" data-l="${l.id}"><span class="k" style="background:${COLORS[i]}">${l.key}</span><span><div class="name">${l.id}</div><div class="help">${l.help}</div>${l.not ? `<div class="not">${l.not}</div>` : ""}</span></button>`).join("");
+  $("labels").addEventListener("click", e => { const b = e.target.closest(".lab"); if (b) toggle(b.dataset.l); });
+  await askName(false);
+  prog = await api(`/api/progress?a=${encodeURIComponent(who)}`);
+  await load(prog.next ?? 1);
+})().catch(e => banner("Error: " + e.message));
+</script>
+</body>
+</html>

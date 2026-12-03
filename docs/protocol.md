@@ -121,3 +121,27 @@ not met. The grid now continues 0.92, 0.94, 0.95, 0.96, 0.97, 0.98, 0.99, 0.995,
 for the trained checkpoint is re-chosen on the full val_certain set (`slopdet select-threshold`)
 with the model weights unchanged. Still one global threshold for all labels. Test predictions made
 at 0.90 were deleted unscored and are rerun at the new threshold.
+
+### 2026-12-03: gold set procedure (before any file was labeled)
+
+1. **List.** `slopdet gold sample` draws 500 files from each stratum (T-ai-seen, T-ai-unseen and
+   T-human, from the judged test files the M6 evaluation uses), shuffles each with the fixed seed
+   `gold-v1`, and interleaves them (seen, unseen, human, seen, ...), so every prefix of the list
+   is balanced. `data/gold/gold_list.jsonl` (ids only) is committed when it is made and is never
+   redrawn.
+2. **Labels.** Annotators mark only the 8 judgment labels, with the span rule in `taxonomy.md`,
+   on the canonical code. The mechanical labels stay with the rules.
+3. **What annotators see.** The code with line numbers and the label definitions, in the
+   labeling tool (`slopdet label`). Not the file id, path, repository, origin, model family,
+   judge spans, rule output or model predictions. Files come in list order; a file an annotator
+   cannot judge is skipped and left out of the gold set.
+4. **Size.** The gold set is the labeled prefix of the list (at most 1,500 files). Its target
+   size and the annotators are fixed by a dated amendment before any system is scored on gold
+   labels. Scoring happens once, when the target is reached.
+5. **Agreement.** A second annotator labels the first 150 files of the list (50 per stratum)
+   without seeing the first annotator's labels. Reported: span-overlap macro F1 with the first
+   annotator as reference, and file-level Cohen's kappa for "any slop" and for each label
+   (`scripts/gold_agreement.py`).
+6. **Scoring.** `scripts/gold_eval.py` scores the tagger at its frozen threshold, B0, and B1 (the
+   gpt-oss judge at confidence 3 and at 2+) on judgment span macro F1 with bootstrap intervals,
+   overall and by stratum.
