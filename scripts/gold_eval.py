@@ -1,6 +1,6 @@
 """Score the tagger, B0 (rules) and B1 (the gpt-oss judge) against the gold set: the primary
 metric in docs/protocol.md. Run once, when the pre-registered gold size is reached (amendment
-2026-12-03b: every one of the 1,500 files answered); it refuses to run before that.
+2026-12-03c: each of the first 300 files answered); it refuses to run before that.
 
     uv run python scripts/gold_eval.py --annotator NAME [--model m6_main]
 reads data/gold (NAME's labeled files), data/preds/{model,b0}_{t_ai,t_human}.jsonl and the judged

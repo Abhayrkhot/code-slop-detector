@@ -2,7 +2,8 @@
 
     uv run python scripts/gold_agreement.py ANNOTATOR_A ANNOTATOR_B
 writes results/gold/agreement.json: span-overlap macro F1 with A as reference, and Cohen's kappa
-at file level for "any slop" and for each label. This is the practical ceiling for any model.
+at file level for "any slop" and for each label, on the first 100 files of the list (amendment
+2026-12-03c). This is the practical ceiling for any model.
 """
 
 from __future__ import annotations
@@ -12,13 +13,14 @@ from pathlib import Path
 
 import orjson
 
-from slopdet.gold import agreement, gold_samples
+from slopdet.gold import AGREEMENT_FILES, agreement, gold_samples
 
 
 def main(
     a: str, b: str, gold_dir: str = "data/gold", out: str = "results/gold/agreement.json"
 ) -> None:
-    ref, other = gold_samples(gold_dir, a), gold_samples(gold_dir, b)
+    ref = gold_samples(gold_dir, a, AGREEMENT_FILES)
+    other = gold_samples(gold_dir, b, AGREEMENT_FILES)
     report = {"reference": a, "other": b, **agreement(ref, other)}
     by_stratum = {}
     for st in ("ai-seen", "ai-unseen", "human"):

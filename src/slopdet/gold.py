@@ -30,7 +30,8 @@ from slopdet.schema import Sample, Span
 
 STRATA = ("ai-seen", "ai-unseen", "human")
 SEED = "gold-v1"
-TARGET = 1500  # protocol amendment 2026-12-03b: the whole list
+TARGET = 300  # protocol amendment 2026-12-03c: the first 300 files of the list
+AGREEMENT_FILES = 100  # the second annotator labels the first 100
 ANNOTATOR = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 
 # Short reference text for the labeling tool, condensed from docs/taxonomy.md.
@@ -149,14 +150,15 @@ def answered(gold_dir: str | Path, annotator: str, target: int = TARGET) -> int:
     return sum(row["id"] in labels for row in _load(d / "gold_list.jsonl")[:target])
 
 
-def gold_samples(gold_dir: str | Path, annotator: str) -> list[Sample]:
-    """One annotator's labeled files (skips left out) as Samples, in gold-list order. Spans get
-    score 1 and source "gold"; the code comes from gold_code.jsonl."""
+def gold_samples(gold_dir: str | Path, annotator: str, target: int = TARGET) -> list[Sample]:
+    """One annotator's labeled files among the first `target` of the list (skips left out), as
+    Samples in list order. Spans get score 1 and source "gold"; the code comes from
+    gold_code.jsonl."""
     d = Path(gold_dir)
     code = {r["id"]: r["code"] for r in _load(d / "gold_code.jsonl")}
     labels = read_labels(d / "labels" / f"{annotator}.jsonl")
     out = []
-    for row in _load(d / "gold_list.jsonl"):
+    for row in _load(d / "gold_list.jsonl")[:target]:
         rec = labels.get(row["id"])
         if rec is None or rec["status"] != "labeled":
             continue
@@ -197,6 +199,8 @@ class LabelStore:
         return {
             "annotator": annotator,
             "total": len(self.rows),
+            "target": TARGET,
+            "target_answered": sum(r["id"] in labels for r in self.rows[:TARGET]),
             "done": sum(rec["status"] == "labeled" for rec in labels.values()),
             "skipped": sum(rec["status"] == "skipped" for rec in labels.values()),
             "next": first_open,

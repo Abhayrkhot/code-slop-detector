@@ -48,8 +48,8 @@ replaces your earlier labels for it.
 
 ## Order and pace
 
-Label in list order. The target is the whole list, 1,500 files (about 149,000 lines); nothing is
-scored against the gold labels until every file has an answer. AI-written files are about 60
-lines and human files about 110; expect one to three minutes a file, roughly 50 hours in all, so
-short regular sessions work best. A second annotator labels only the first 150 files, without
-seeing the first annotator's labels, to measure agreement.
+Label in list order. The target is the first 300 files (100 of each group, about 28,000 lines);
+nothing is scored against the gold labels until each of them has an answer, and the tool's header
+counts toward it. AI-written files are about 60 lines and human files about 110; expect one to
+three minutes a file, roughly 8 to 10 hours in all. A second annotator labels only the first 100
+files (about 9,000 lines), without seeing the first annotator's labels, to measure agreement.

@@ -149,3 +149,11 @@ def test_answered_counts_labeled_and_skipped_within_target(store, tmp_path):
     assert answered(tmp_path, "abhay", target=3) == 2
     assert answered(tmp_path, "abhay", target=6) == 3
     assert answered(tmp_path, "nobody", target=6) == 0
+
+
+def test_gold_samples_use_only_the_target_prefix(store, tmp_path):
+    for order in (1, 2, 5):
+        store.save("abhay", order, [], "labeled", 1)
+    assert [g.meta["order"] for g in gold_samples(tmp_path, "abhay", target=3)] == [1, 2]
+    p = store.progress("abhay")
+    assert p["target_answered"] == 3  # the store's TARGET (300) covers this whole 6-file list

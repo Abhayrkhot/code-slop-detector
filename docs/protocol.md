@@ -151,3 +151,12 @@ at 0.90 were deleted unscored and are rerun at the new threshold.
 The gold target is the whole list: all 1,500 files. The gold set is scored once, after the first
 annotator has saved an answer (labeled or skipped) for every file; `scripts/gold_eval.py` refuses
 to run before that. The annotators are recorded by a dated amendment before that scoring.
+
+### 2026-12-03c: gold target reduced to 300 files (before any file was labeled)
+
+Replaces the target in 2026-12-03b. The gold target is the first 300 files of the list (100 per
+stratum, 27,929 lines). The gold set is scored once, after the first annotator has answered each
+of those 300; files after 300 are not used. The second annotator labels the first 100 files
+(34 T-ai-seen, 33 T-ai-unseen, 33 T-human; 8,945 lines) instead of 150. Reason: the full list is
+about 50 hours for one annotator, 300 files about 8 to 10. Cost: wider intervals, and per-label
+scores for rare labels (reinvented-stdlib especially) rest on few spans.

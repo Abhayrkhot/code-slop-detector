@@ -83,7 +83,7 @@ dialog input { font: inherit; width: 100%; padding: 8px; margin: 10px 0; border:
   <span id="status" class="pill">new</span>
   <label class="stat">go to <input id="goto" type="number" min="1" style="width:72px;font:inherit;padding:2px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)"></label>
   <span class="grow"></span>
-  <span class="stat"><b id="done">0</b> done · <b id="skipped">0</b> skipped · <b id="hours">0m</b> labeling</span>
+  <span class="stat"><b id="tdone">0</b> of <b id="target">300</b> target files done · <b id="skipped">0</b> skipped · <b id="hours">0m</b> labeling</span>
   <span class="stat">as <b id="who">-</b> <button id="rename" style="padding:2px 8px">change</button></span>
 </header>
 <main>
@@ -209,7 +209,8 @@ function render() {
 function header() {
   $("order").textContent = file ? file.order.toLocaleString() : "-";
   $("total").textContent = meta.total.toLocaleString();
-  $("done").textContent = prog.done.toLocaleString();
+  $("tdone").textContent = prog.target_answered.toLocaleString();
+  $("target").textContent = prog.target.toLocaleString();
   $("skipped").textContent = prog.skipped.toLocaleString();
   const m = Math.round(prog.seconds / 60);
   $("hours").textContent = m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
@@ -253,6 +254,9 @@ async function save(status) {
   try {
     const r = await api("/api/save", {a: who, order: file.order, spans, status, seconds: elapsed()});
     prog = r.progress; dirty = false;
+    if (prog.target_answered >= prog.target && file.order <= prog.target) {
+      header(); banner(`All ${prog.target} target files are done. Thank you.`); return;
+    }
     if (prog.next === null) { banner("Every file in the list is done. Thank you."); header(); return; }
     await load(prog.next);  // the first file this annotator has not done yet
   } catch (e) { banner("Not saved: " + e.message); }
