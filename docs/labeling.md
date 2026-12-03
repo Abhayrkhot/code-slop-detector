@@ -48,7 +48,8 @@ replaces your earlier labels for it.
 
 ## Order and pace
 
-Label in list order: any prefix of the list is a balanced sample of the three groups, so stopping
-early still gives a valid gold set. AI-written files are about 60 lines and human files about 110;
-expect one to three minutes a file. A second annotator labels only the first 150 files, without
+Label in list order. The target is the whole list, 1,500 files (about 149,000 lines); nothing is
+scored against the gold labels until every file has an answer. AI-written files are about 60
+lines and human files about 110; expect one to three minutes a file, roughly 50 hours in all, so
+short regular sessions work best. A second annotator labels only the first 150 files, without
 seeing the first annotator's labels, to measure agreement.

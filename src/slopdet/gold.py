@@ -30,6 +30,7 @@ from slopdet.schema import Sample, Span
 
 STRATA = ("ai-seen", "ai-unseen", "human")
 SEED = "gold-v1"
+TARGET = 1500  # protocol amendment 2026-12-03b: the whole list
 ANNOTATOR = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 
 # Short reference text for the labeling tool, condensed from docs/taxonomy.md.
@@ -138,6 +139,14 @@ def read_labels(path: str | Path) -> dict[str, dict[str, Any]]:
     for rec in _load(Path(path)):
         out[rec["id"]] = rec
     return out
+
+
+def answered(gold_dir: str | Path, annotator: str, target: int = TARGET) -> int:
+    """How many of the first `target` files in the list the annotator has answered (labeled or
+    skipped)."""
+    d = Path(gold_dir)
+    labels = read_labels(d / "labels" / f"{annotator}.jsonl")
+    return sum(row["id"] in labels for row in _load(d / "gold_list.jsonl")[:target])
 
 
 def gold_samples(gold_dir: str | Path, annotator: str) -> list[Sample]:

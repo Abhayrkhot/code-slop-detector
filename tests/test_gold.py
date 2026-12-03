@@ -8,6 +8,7 @@ import pytest
 from slopdet.gold import (
     LabelStore,
     agreement,
+    answered,
     gold_samples,
     kappa,
     make_list,
@@ -139,3 +140,12 @@ def test_label_server_roundtrip(store):
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_answered_counts_labeled_and_skipped_within_target(store, tmp_path):
+    store.save("abhay", 1, [], "labeled", 1)
+    store.save("abhay", 2, [], "skipped", 1)
+    store.save("abhay", 5, [], "labeled", 1)
+    assert answered(tmp_path, "abhay", target=3) == 2
+    assert answered(tmp_path, "abhay", target=6) == 3
+    assert answered(tmp_path, "nobody", target=6) == 0

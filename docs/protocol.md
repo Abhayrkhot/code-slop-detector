@@ -145,3 +145,9 @@ at 0.90 were deleted unscored and are rerun at the new threshold.
 6. **Scoring.** `scripts/gold_eval.py` scores the tagger at its frozen threshold, B0, and B1 (the
    gpt-oss judge at confidence 3 and at 2+) on judgment span macro F1 with bootstrap intervals,
    overall and by stratum.
+
+### 2026-12-03b: gold target size (before any file was labeled)
+
+The gold target is the whole list: all 1,500 files. The gold set is scored once, after the first
+annotator has saved an answer (labeled or skipped) for every file; `scripts/gold_eval.py` refuses
+to run before that. The annotators are recorded by a dated amendment before that scoring.

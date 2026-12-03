@@ -1,5 +1,6 @@
 """Score the tagger, B0 (rules) and B1 (the gpt-oss judge) against the gold set: the primary
-metric in docs/protocol.md. Run once, when the pre-registered gold size is reached.
+metric in docs/protocol.md. Run once, when the pre-registered gold size is reached (amendment
+2026-12-03b: every one of the 1,500 files answered); it refuses to run before that.
 
     uv run python scripts/gold_eval.py --annotator NAME [--model m6_main]
 reads data/gold (NAME's labeled files), data/preds/{model,b0}_{t_ai,t_human}.jsonl and the judged
@@ -14,7 +15,7 @@ from typing import Any
 
 import orjson
 
-from slopdet.gold import gold_samples
+from slopdet.gold import TARGET, answered, gold_samples
 from slopdet.labels import JUDGMENT
 from slopdet.metrics import evaluate
 from slopdet.schema import Sample, read_jsonl
@@ -49,6 +50,12 @@ def main() -> None:
     ap.add_argument("--out", default="results/gold")
     ap.add_argument("--n-boot", type=int, default=1000)
     args = ap.parse_args()
+    done = answered(args.gold_dir, args.annotator)
+    if done < TARGET:
+        raise SystemExit(
+            f"{args.annotator} has answered {done} of the {TARGET} gold files; the protocol "
+            "scores the gold set once, when all are done"
+        )
     gold = gold_samples(args.gold_dir, args.annotator)
     ids = {g.id for g in gold}
     pred = Path(args.preds)
